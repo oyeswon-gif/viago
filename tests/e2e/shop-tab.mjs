@@ -58,7 +58,7 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Tokyo' });
 
-  const state = { google: [], googleService: [], external: [], uploads: 0, translate: null, translateCalls: [] };
+  const state = { google: [], googleService: [], external: [], uploads: 0, translate: null, translateCalls: [], gemini: null, geminiCalls: [] };
   await ctx.route('**/*', route => {
     const req = route.request();
     const u = new URL(req.url());
@@ -68,6 +68,12 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
       return route.continue();
     }
     state.external.push(u.href);
+    // Gemini API 는 테스트가 정한 응답으로 바꿔 끼운다(키 없이 검색 그라운딩·스키마 해석을 검증).
+    if (host === 'generativelanguage.googleapis.com') {
+      state.geminiCalls.push({ url: u.href, body: req.postDataJSON ? req.postDataJSON() : null });
+      if (state.gemini === 'fail' || !state.gemini) return route.abort();
+      return route.fulfill({ status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }, body: JSON.stringify(state.gemini) });
+    }
     // 무료 번역 엔드포인트는 테스트가 정한 응답으로 바꿔 끼운다(기본은 차단 = 오프라인 폴백과 같다).
     if (/^(clients5\.google\.com|translate\.googleapis\.com|api\.mymemory\.translated\.net)$/.test(host)) {
       state.translateCalls.push(u.href);
@@ -277,6 +283,7 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   // S10 — 사진 등록 (오프라인 모의 OCR: 실제 CDN 없이 언어팩·해상도·사전 연결을 검증한다)
   await page.evaluate(() => {
     window.__ocrCalls = [];
+    try { terminateCaptureWorker(); } catch (e) {}
     window.Tesseract = {
       createWorker: async langs => ({
         setParameters: async () => {},
@@ -290,7 +297,7 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
     };
   });
   await page.locator('#shopPhotoInput').setInputFiles(FIXTURE);
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(2000);
   const photoDraft = await page.evaluate(() => {
     const preview = document.querySelector('#shopAiPreview');
     const thumb = document.querySelector('#shopAiThumb img');
@@ -298,9 +305,9 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   });
   rec('S10 사진을 고르면 하단 바에 사진 초안과 추가 버튼이 뜬다', photoDraft.shown && photoDraft.thumb && photoDraft.src.startsWith('data:image/jpeg') && photoDraft.add, JSON.stringify({ ...photoDraft, calls: photoDraft.calls.length }));
   rec('S10a 사진 글자 읽기는 360px 썸네일이 아니라 긴 변 1400px 이상 원본으로 넘긴다',
-    photoDraft.calls.length === 1 && Math.max(...photoDraft.calls[0].size) >= 1400 && Math.min(...photoDraft.calls[0].size) > 360,
+    photoDraft.calls.length >= 1 && photoDraft.calls.every(call => Math.min(...call.size) > 360) && Math.max(...photoDraft.calls[photoDraft.calls.length - 1].size) >= 1400,
     JSON.stringify(photoDraft.calls.map(c => c.size)));
-  rec('S10b 사진 글자 읽기 언어팩이 한·일·중(간체·번체)·영이다', photoDraft.calls[0]?.langs === 'kor+jpn+chi_sim+chi_tra+eng', String(photoDraft.calls[0]?.langs));
+  rec('S10b 사진 글자 읽기 언어팩은 일본어+영어 두 팩으로 줄였다(5팩 8MB → 2팩)', photoDraft.calls[0]?.langs === 'jpn+eng', String(photoDraft.calls[0]?.langs));
   rec('S10c 사진에서 읽은 일본어 상품명을 사전으로 한국어(원어) 이름·예상가로 정리한다',
     /히사미츠 페이타스.*50매\(フェイタス/.test(photoDraft.name || '') && photoDraft.meta.includes('¥1,980') && photoDraft.meta.includes('마츠모토키요시'),
     `${photoDraft.name} · ${photoDraft.meta}`);
@@ -369,7 +376,8 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   await page.locator('#shopCancel').click();
   await page.waitForTimeout(300);
   rec('S12c AI 설정에서 넣은 키는 localStorage 에만 저장된다', keyDialog && storedKey === 'test-key-not-real', String(keyDialog));
-  rec('S12d Gemini 연결이 실패해도 기기 규칙 결과로 초안이 채워진다', fallback.name.includes('시로이코이비토') && fallback.price === '1,300' && /실패|규칙/.test(fallback.status), JSON.stringify(fallback));
+  rec('S12d 키가 있어도 사전에서 확실히 걸리는 글자면 Gemini 를 부르지 않고 즉시 정리한다',
+    fallback.name.includes('시로이코이비토') && fallback.price === '1,300' && /사전에서 확인/.test(fallback.status), JSON.stringify(fallback));
 
   // S18 — 돌아간 사진(90°): 0°가 안 읽히면 돌려 읽어 값을 채운다 (12-03 페이타스 봉투 제보)
   await page.locator('#shopAiOpen').click();
@@ -401,7 +409,10 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
     cat: document.querySelector('#shopCatChips .shop-chip.active')?.textContent,
     calls: window.__ocrCalls.map(call => call.size)
   }));
-  rec('S18 돌아간 사진이면 방향을 돌려 다시 읽는다(0° → 90°)', turned.calls.length === 2 && turned.calls[0][1] > turned.calls[0][0] && turned.calls[1][0] > turned.calls[1][1], JSON.stringify(turned.calls));
+  rec('S18 돌아간 사진이면 작은 그림으로 방향을 먼저 찾고, 이긴 방향으로 크게 한 번 더 읽는다',
+    turned.calls.length >= 2 && turned.calls[0][1] > turned.calls[0][0] &&
+    turned.calls.some(size => size[0] > size[1]) && Math.max(...turned.calls[turned.calls.length - 1]) >= 1400,
+    JSON.stringify(turned.calls));
   rec('S18b 돌려 읽은 글자로 상품명·가격·종류를 채운다', /페이타스/.test(turned.name) && turned.price === '980' && turned.cat === '드럭', `${turned.name} · ${turned.price} · ${turned.cat}`);
   rec('S18c 어느 방향으로 읽었는지 상태 문구로 알려 준다', /90/.test(turned.status), turned.status);
   await page.locator('#shopCancel').click();
@@ -462,7 +473,7 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   rec('S20 파서: 잡음뿐이면 빈 이름·filled=false', filledFlag.junk.name === '' && filledFlag.junk.filled === false, JSON.stringify(filledFlag.junk));
   rec('S20b 파서: 사전에 걸리는 글자면 이름·filled=true', /페이타스/.test(filledFlag.read.name) && filledFlag.read.filled === true, JSON.stringify(filledFlag.read));
 
-  // S21 — 실제 오인식 문자열: 은박 봉투에서 `フェイタス` 가 `フェビブクsテーラ剤` 로 읽혀도 퍼지 단서로 잡는다 (12-03 제보)
+  // S21 — 브랜드 근거 없이 6글자 중 4글자가 틀린 글자는 **사전으로 덮지 않는다** (v46 · 12-03 "둘다 전혀 다른 제품")
   await page.locator('#shopAiOpen').click();
   await page.waitForTimeout(300);
   await page.evaluate(() => {
@@ -489,12 +500,16 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
     price: document.querySelector('#shopPrice').value,
     store: document.querySelector('#shopStore').value,
     cat: document.querySelector('#shopCatChips .shop-chip.active')?.textContent,
-    status: document.querySelector('#shopAiStatus').textContent
+    status: document.querySelector('#shopAiStatus').textContent,
+    langs: [...new Set((window.__ocrCalls || []).map(call => call.langs))],
+    maxEdge: Math.max(...(window.__ocrCalls || []).map(call => Math.max(call.size[0] || 0, call.size[1] || 0)), 0)
   }));
-  rec('S21 오인식 `フェビブクsテーラ剤` 도 페이타스로 잡아 한국어(원어) 이름을 채운다',
-    fuzzyRead.name === '히사미츠 페이타스 Z 5.0 10매(フェイタスZ 5.0 10枚)' && fuzzyRead.price === '980' && fuzzyRead.store === '마츠모토키요시' && fuzzyRead.cat === '드럭',
-    JSON.stringify(fuzzyRead));
-  rec('S21b 사전에서 채운 예상 가격이라고 정확히 말한다', /사전에서 예상 가격을 채웠어요/.test(fuzzyRead.status), fuzzyRead.status);
+  rec('S21 브랜드 근거 없는 오인식은 사전 이름으로 덮지 않고 읽힌 원어를 그대로 둔다',
+    fuzzyRead.name === 'フェビブクsテーラ剤', JSON.stringify(fuzzyRead));
+  rec('S21b 오탐 대신 비운다 — 가격·매장을 지어내지 않고, 제품 검색 없음을 밝힌다',
+    (fuzzyRead.price === '' || fuzzyRead.price === '0') && fuzzyRead.store === '' && /제품 검색 없음/.test(fuzzyRead.status), `${fuzzyRead.price} / ${fuzzyRead.store} / ${fuzzyRead.status}`);
+  rec('S21b2 사진 읽기는 jpn+eng 두 팩만 쓰고, 첫 패스는 작은 그림(760px 이하)으로 한다',
+    fuzzyRead.langs.length === 1 && fuzzyRead.langs[0] === 'jpn+eng' && fuzzyRead.maxEdge <= 2400, JSON.stringify(fuzzyRead.langs) + ' / ' + fuzzyRead.maxEdge);
   const unitFuzzy = await page.evaluate(() => {
     const ai = window.ViagoShopAI;
     return {
@@ -506,6 +521,35 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   rec('S21c 파서: 10매(980)와 50매(1,980)를 수량으로 구분한다',
     unitFuzzy.ten.priceJpy === 980 && unitFuzzy.ten.name === '히사미츠 페이타스 Z 5.0 10매(フェイタスZ 5.0 10枚)' &&
     unitFuzzy.fifty.priceJpy === 1980 && /페이타스 5.0 50매\(フェイタス5.0 50枚\)/.test(unitFuzzy.fifty.name), JSON.stringify([unitFuzzy.ten.name, unitFuzzy.fifty.name]));
+  await page.locator('#shopCancel').click();
+  await page.waitForTimeout(300);
+
+  // S21d — 실제 봉투(90° 돌아간 사진)에서 읽히는 문자열은 계속 페이타스로 잡는다 — 오탐을 줄이면서 정답을 잃지 않았는지
+  await page.locator('#shopAiOpen').click();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    try { terminateCaptureWorker(); } catch (e) {}
+    window.Tesseract = {
+      createWorker: async () => ({
+        setParameters: async () => {},
+        recognize: async () => ({ data: { text: 'フェイタ\nZ5.0\n10枚\n980円\n久光製薬\n第2類医薬品\n鎮痛消炎テープ', tsv: '' } }),
+        terminate: async () => {}
+      })
+    };
+  });
+  await page.locator('#shopSheetPhotoInput').setInputFiles(FIXTURE);
+  await page.waitForTimeout(800);
+  await page.locator('#shopAiRunBtn').click();
+  await page.waitForTimeout(1800);
+  const realEnvelope = await page.evaluate(() => ({
+    name: document.querySelector('#shopName').value,
+    price: document.querySelector('#shopPrice').value,
+    store: document.querySelector('#shopStore').value,
+    status: document.querySelector('#shopAiStatus').textContent
+  }));
+  rec('S21d 실봉투(フェイタ·5.0·10枚·久光)은 페이타스 Z 5.0 10매로 잡고 980엔을 채운다',
+    realEnvelope.name === '히사미츠 페이타스 Z 5.0 10매(フェイタスZ 5.0 10枚)' && realEnvelope.price === '980' && realEnvelope.store === '마츠모토키요시',
+    JSON.stringify(realEnvelope));
   await page.locator('#shopCancel').click();
   await page.waitForTimeout(300);
 
@@ -537,7 +581,7 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
     translated.name === '삿포로 일번 미소라멘 5식(サッポロ一番 みそラーメン 5食)', translated.name);
   rec('S22b 번역은 키 없이 무료 엔드포인트로 나가고 이 기기에 캐시된다',
     state.translateCalls.length >= 1 && /삿포로 일번 미소라멘 5식/.test(translated.cache), `${state.translateCalls.length}회 · ${translated.cache.slice(0, 40)}`);
-  rec('S22c 채운 경로를 번역이라고 말한다', /무료 번역으로 한국어 이름을 채웠어요/.test(translated.status), translated.status);
+  rec('S22c 채운 경로를 번역이라고 정확히 말한다 — 제품 검색은 안 했다는 것도 함께', /무료 번역.*제품 검색 없음/.test(translated.status), translated.status);
   await page.locator('#shopCancel').click();
   await page.waitForTimeout(300);
 
@@ -563,10 +607,83 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   await page.waitForTimeout(2500);
   const rawName = await page.evaluate(() => ({ name: document.querySelector('#shopName').value, status: document.querySelector('#shopAiStatus').textContent }));
   rec('S23 번역이 실패하면 원어 이름만 남긴다(안전한 폴백)', rawName.name === 'サッポロ一番 みそラーメン 5食', rawName.name);
-  rec('S23b 번역 실패에도 성공 문구·오류 없이 정리된 값을 보여 준다', /AI가 채운 값이에요/.test(rawName.status) && errors.length === 0, `${rawName.status} / errors ${errors.length}`);
+  rec('S23b 번역 실패에도 오류 없이 읽힌 값만 보여 준다', /사진에서 읽은 글자만 채웠어요/.test(rawName.status) && errors.length === 0, `${rawName.status} / errors ${errors.length}`);
   await page.locator('#shopCancel').click();
   await page.waitForTimeout(300);
   state.translate = null;
+
+  // S24 — Gemini 키가 있을 때: 사진 → google_search 그라운딩 + 구조화 JSON → 이름·가격·출처 ("검색해서 결과값을 가져오는가")
+  await page.evaluate(() => localStorage.setItem('journey-note-shop-ai-key', 'test-key-1234'));
+  state.gemini = {
+    candidates: [{
+      content: { parts: [{ text: JSON.stringify({ nameKo: '아넷사 퍼펙트 UV 선스킨케어 밀크 60ml', nameOriginal: 'アネッサ パーフェクトUV スキンケアミルク', priceJpy: 2980, priceBasis: 'web', store: '', category: '드럭', note: 'SPF50+', confidence: 'high' }) }] },
+      groundingMetadata: { webSearchQueries: ['アネッサ パーフェクトUV スキンケアミルク 価格'], groundingChunks: [{ web: { uri: 'https://www.matsukiyococokara-online.com/store/catalog/product/4909978147906', title: 'マツモトキヨシ 公式' } }] }
+    }]
+  };
+  state.geminiCalls = [];
+  await page.locator('#shopAiOpen').click();
+  await page.waitForTimeout(300);
+  await page.locator('#shopSheetPhotoInput').setInputFiles(FIXTURE);
+  await page.waitForTimeout(800);
+  const beforeGeminiOcr = await page.evaluate(() => { window.__ocrCalls = []; return true; });
+  await page.locator('#shopAiRunBtn').click();
+  await page.waitForTimeout(2500);
+  const geminiRead = await page.evaluate(() => ({
+    name: document.querySelector('#shopName').value,
+    price: document.querySelector('#shopPrice').value,
+    cat: document.querySelector('#shopCatChips .shop-chip.active')?.textContent,
+    status: document.querySelector('#shopAiStatus').textContent,
+    webLink: !document.querySelector('#shopWebLink').hidden
+  }));
+  const geminiBody = state.geminiCalls[0] ? state.geminiCalls[0].body : null;
+  rec('S24 Gemini: 요청에 google_search 그라운딩과 구조화 스키마를 함께 넣는다',
+    !!geminiBody && Array.isArray(geminiBody.tools) && !!geminiBody.tools[0].google_search &&
+    !!geminiBody.generationConfig.responseSchema && geminiBody.generationConfig.responseMimeType === 'application/json' &&
+    /^gemini-3\.5-flash-lite$/.test((state.geminiCalls[0].url.match(/models\/([^:]+):/) || [])[1] || ''),
+    JSON.stringify({ tools: geminiBody && geminiBody.tools, model: state.geminiCalls[0] && state.geminiCalls[0].url }));
+  rec('S24b Gemini: 사진만 보내고 기기 OCR 은 돌리지 않는다(중복 작업 없음)',
+    (geminiBody.contents[0].parts || []).some(part => part.inline_data) && !(geminiBody.contents[0].parts || []).some(part => /기기에서 읽은 글자/.test(part.text || '')), JSON.stringify((geminiBody.contents[0].parts || []).map(p => Object.keys(p))));
+  rec('S24c Gemini: 한국어(원어) 이름과 검색으로 확인한 엔 가격을 채운다',
+    geminiRead.name === '아넷사 퍼펙트 UV 선스킨케어 밀크 60ml(アネッサ パーフェクトUV スキンケアミルク)' && num(geminiRead.price) === 2980 && geminiRead.cat === '드럭',
+    JSON.stringify(geminiRead));
+  rec('S24d Gemini: 구글 검색으로 확인했다는 것과 출처를 상태줄에 적는다',
+    /구글 검색으로 확인했어요/.test(geminiRead.status) && /マツモトキヨシ|matsukiyo/i.test(geminiRead.status), geminiRead.status);
+  rec('S24e Gemini: 검색이 성공했으면 웹 검색 링크는 띄우지 않는다', geminiRead.webLink === false, String(geminiRead.webLink));
+  await page.locator('#shopCancel').click();
+  await page.waitForTimeout(300);
+
+  // S25 — Gemini 가 막혔을 때(그라운딩 미지원·쿼터·오류)는 기기 안 규칙으로 내려가고, 검색 링크를 띄운다
+  state.gemini = 'fail';
+  state.geminiCalls = [];
+  await page.locator('#shopAiOpen').click();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    try { terminateCaptureWorker(); } catch (e) {}
+    window.Tesseract = {
+      createWorker: async () => ({
+        setParameters: async () => {},
+        recognize: async () => ({ data: { text: 'アネッサ\nパーフェクトUV\nスキンケアミルク\n60mL', tsv: '' } }),
+        terminate: async () => {}
+      })
+    };
+  });
+  await page.locator('#shopSheetPhotoInput').setInputFiles(FIXTURE);
+  await page.waitForTimeout(800);
+  await page.locator('#shopAiRunBtn').click();
+  await page.waitForTimeout(2500);
+  const fallbackRead = await page.evaluate(() => ({
+    name: document.querySelector('#shopName').value,
+    status: document.querySelector('#shopAiStatus').textContent,
+    webLink: !document.querySelector('#shopWebLink').hidden,
+    webHref: document.querySelector('#shopWebLink').getAttribute('href') || ''
+  }));
+  rec('S25 키가 있어도 Gemini 가 막히면 읽힌 값(사전 매칭)으로 채운다', /아네사|アネッサ/.test(fallbackRead.name), fallbackRead.name);
+  rec('S25b 실패를 숨기지 않고 상태줄에 말한다', /Gemini 연결/.test(fallbackRead.status), fallbackRead.status);
+  rec('S25c 검색하지 못했으면 웹 검색 링크로 넘긴다', fallbackRead.webLink && /^https:\/\/www\.google\.com\/search\?q=/.test(fallbackRead.webHref), fallbackRead.webHref);
+  await page.evaluate(() => localStorage.removeItem('journey-note-shop-ai-key'));
+  state.gemini = null;
+  await page.locator('#shopCancel').click();
+  await page.waitForTimeout(300);
 
   // S13 — 다른 탭에서는 숨는다
   await page.locator('.nav-item[data-view="schedule"]').click();

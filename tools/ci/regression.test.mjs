@@ -225,8 +225,8 @@ check('R28 OCR: 언어팩이 한국어·일본어·중국어(간체·번체)·�
   /OCR_LANGS_ALL='kor\+jpn\+chi_sim\+chi_tra\+eng'/.test(html) && /CAPTURE_LANG_MULTI=OCR_LANGS_ALL/.test(html) && /CAPTURE_LANG_PRIMARY='kor\+eng'/.test(html));
 check('R28 OCR: 일본어·중국어 글자가 보이면 다국어 팩으로 다시 읽고 나은 쪽을 쓴다',
   /function captureNeedsMultiScript[\s\S]{0,320}\[\\u3040-\\u30ff/.test(html) && /captureRecognize\(source,CAPTURE_LANG_MULTI\)/.test(html) && /captureScore\(second,parsedSecond\)>captureScore/.test(html));
-check('R28 쇼핑: 사진에서 글자를 읽을 때는 360px 썸네일이 아니라 1600px 원본을 넘긴다',
-  /shopPhotoText\(shopSheetOcr\|\|shopSheetImage/.test(html) && /ocrReadTurns\(source,\{lang:OCR_LANGS_ALL/.test(html) && /shopPhotoText\(ocr\)/.test(html));
+check('R28 쇼핑: 사진에서 글자를 읽을 때는 360px 썸네일이 아니라 고해상도 원본을 넘긴다',
+  /shopPhotoText\(shopSheetOcr\|\|shopSheetImage/.test(html) && /shopPhotoText\(ocr\)/.test(html) && /SHOP_OCR_EDGE=1600/.test(html));
 check('R28 사전: フェイタス·ヒサミツ·久光 표기와 1.980엔 가격 표기를 읽는다',
   /フェイタスZ5\.0|ヒサミツフェイタス/.test(shopAi) && /히사미츠 페이타스 Z 5\.0 10매/.test(shopAi) && /\[.,\]\\d\{3\}/.test(shopAi));
 check('R28 영수증: 중국어 영수증 신호(合计·小计·发票·找零)와 카테고리 낱말을 인식한다',
@@ -239,43 +239,69 @@ check('R29 OCR: 0°가 안 읽히면 90°·270°·180°·대비 강조 순으로
   /context\.rotate\(rotate\*Math\.PI\/180\)/.test(html) && /if\(record\.points>=goodEnough\)return/.test(html));
 check('R29 OCR: PSM 은 매번 명시(라벨 사진은 SPARSE 11·영수증·화면은 3)해 워커에 남은 설정이 섞이지 않는다',
   /OCR_PSM_AUTO='6',OCR_PSM_SPARSE='11'/.test(html) && /await worker\.setParameters\(\{tessedit_pageseg_mode:String\(opts\.psm\|\|OCR_PSM_AUTO\)\}\)/.test(html) &&
-  /fallbackPsm:OCR_PSM_SPARSE/.test(html));
+  /psm:OCR_PSM_SPARSE/.test(html) && /psm:OCR_PSM_AUTO/.test(html));
 check('R29 쇼핑: 읽어 낸 값이 하나도 없으면 성공 문구 대신 정직한 안내를 띄운다',
   /const filled=!!\(String\(out\.name\|\|''\)\.trim\(\)\|\|Number\(out\.priceJpy\)>0\|\|String\(out\.store\|\|''\)\.trim\(\)\)/.test(html) &&
   /사진에서 글자를 찾지 못했어요\. 정면으로 다시 찍거나 상품명·가격을 간단히 적어 주세요\./.test(html) &&
   /if\(!filled\)\{[^]{0,400}return;/.test(html));
 
 check('R29 쇼핑: 규칙 파서는 껍데기 이름(`새 쇼핑 아이템`)을 채우지 않고 filled 로 알린다',
-  /result\.filled = !!/.test(shopAi) && /if \(!result\.name\) result\.name = catalog \? catalogName\(catalog\) : \(result\.store \|\| ''\)/.test(shopAi));
+  /result\.filled = !!/.test(shopAi) && /if \(!result\.name\) result\.name = catalog \? catalogName\(catalog\) : ''/.test(shopAi));
 check('R29 쇼핑: 플로팅 바도 빈 결과를 정직하게 알린다',
   /shopDraft=\{\.\.\.shopDraft,empty:true\}/.test(html) && /사진에서 글자를 찾지 못했어요':'사진에서 정리하는 중…'/.test(html));
-check('R29 Gemini: 폐기된 2.5-flash 대신 3.8-flash + 3.5-flash-lite 폴백, 3 계열에서 폐기된 temperature 를 보내지 않는다',
-  /SHOP_GEMINI_MODEL='gemini-3\.8-flash'/.test(html) && /SHOP_GEMINI_FALLBACK='gemini-3\.5-flash-lite'/.test(html) &&
-  /shopGeminiRequest\(SHOP_GEMINI_FALLBACK,key,parts\)/.test(html) && !/temperature:/.test(html) && !/SHOP_GEMINI_MODEL='gemini-2\.5/.test(html));
+check('R29 Gemini: 폐기된 2.5-flash 대신 3.5-flash-lite(빠름) → 3.8-flash(정확) 사다리를 쓰고, 3 계열에서 폐기된 temperature 를 보내지 않는다',
+  /SHOP_GEMINI_MODEL='gemini-3\.5-flash-lite'/.test(html) && /SHOP_GEMINI_STRONG='gemini-3\.8-flash'/.test(html) &&
+  /const plan=\[[\s\S]{0,400}SHOP_GEMINI_STRONG/.test(html) && !/temperature:/.test(html) && !/SHOP_GEMINI_MODEL='gemini-2\.5/.test(html));
 
-// R30 — 사진 상품명 `한국어(원어)` 표기 + 퍼지(오인식) 사전 매칭 + 무료 번역 폴백 (M30, 12-03 재원 님 요청)
+// R30 — 사진 상품명 `한국어(원어)` 표기 + 사전 매칭 + 무료 번역 폴백 (M30, 12-03 재원 님 요청)
 check('R30 사전: 모든 항목이 `한국어(원어)` 로 표기된다(catalogName)',
   /function catalogName\(entry\)/.test(shopAi) && /entry\.orig \? entry\.name \+ '\(' \+ entry\.orig \+ '\)'/.test(shopAi) &&
   /result\.name = catalogName\(catalog\)/.test(shopAi));
 check('R30 사전: 페이타스 50매(3,300)와 Z 5.0 10매(980)를 수량(size)으로 구분한다',
-  /id: 'feitas-z5'/.test(shopAi) && /priceJpy: 980/.test(shopAi) && /size: 10/.test(shopAi) &&
-  /id: 'feitas-50'/.test(shopAi) && /priceJpy: 3300/.test(shopAi) && /size: 50/.test(shopAi));
-check('R30 퍼지: 편집거리·창 유사도·특징 단서(clues)로 오인식을 잡는다',
-  /function editDistance/.test(shopAi) && /function windowSimilarity/.test(shopAi) && /clues: \[/.test(shopAi) &&
-  /フェ\[\\u30a1-\\u30f6\]\{0,3\}\[スズs\]/.test(shopAi) && /\/テーラ\|テープ\|貼る\|剤\//.test(shopAi));
+  /'feitas-z5', '히사미츠 페이타스 Z 5\.0 10매', 'フェイタスZ 5\.0 10枚', 980,[\s\S]{0,120}?, 10,/.test(shopAi) &&
+  /'feitas-50', '히사미츠 페이타스 5\.0 50매', 'フェイタス5\.0 50枚', 3300,[\s\S]{0,120}?, 50,/.test(shopAi));
+check('R30 퍼지: 편집거리·창 유사도는 남기되 4글자 이상 브랜드·한 줄 안에서만 비교한다',
+  /function editDistance/.test(shopAi) && /function windowSimilarity/.test(shopAi) && /if \(needle\.length < 4\) return 0/.test(shopAi));
 check('R30 퍼지: 사진에 다른 수량이 찍혀 있으면 그 사전 항목을 고르지 않는다',
-  /function sizeInText/.test(shopAi) && /if \(entry\.size && asked && asked !== entry\.size\) continue/.test(shopAi));
+  /function sizesInText/.test(shopAi) && /if \(entry\.size && sizes\.length && sizes\.indexOf\(entry\.size\) < 0\) continue/.test(shopAi));
 check('R30 번역: 키 없이 CORS 가 열린 무료 엔드포인트를 차례로 시도하고 실패하면 원어를 남긴다',
   /journey-note-shop-tr-ko/.test(html) && /clients5\.google\.com\/translate_a\/t\?client=dict-chrome-ex/.test(html) &&
   /translate\.googleapis\.com\/translate_a\/single\?client=gtx/.test(html) && /api\.mymemory\.translated\.net\/get/.test(html) &&
   /async function shopLocalizeName/.test(html) && /if\(!ko\)return out/.test(html) &&
   /navigator\.onLine===false/.test(html) && /return `\$\{word\}\(\$\{original\}\)`/.test(html));
-check('R30 Gemini: 프롬프트·스키마가 `한국어(원어)` 와 일본 현지 평균가 추정을 요구한다',
-  /반드시 `한국어\(원어\)` 형식/.test(html) && /나고야 드럭스토어·편의점·기념품점의 평균 판매가로 추정/.test(html) &&
-  /히사미츠 페이타스 Z 5\.0 10매\(フェイタスZ 5\.0 10枚\)/.test(html) && /일본 현지 예상 가격\(엔, 세금 포함\)/.test(html));
-check('R30 화면: 번역·사전 예상가·회전·Gemini 를 섞지 않고 채운 경로를 말한다',
-  /function shopFillStatus/.test(html) && /무료 번역으로 이름을, 사전에서 예상 가격을 채웠어요/.test(html) &&
-  /shopSetStatus\(shopFillStatus\(out,read\)\)/.test(html));
+check('R30 화면: 번역·사전·사진·검색을 섞지 않고 채운 경로를 말한다',
+  /function shopFillStatus/.test(html) && /구글 검색으로 확인했어요/.test(html) &&
+  /제품 검색 없음/.test(html) && /shopSetStatus\(shopFillStatus\(out,read\)\)/.test(html));
+
+// R31 — 오탐 원천 차단 · 빠른 OCR · 구글 검색 그라운딩 · UX 투명성 (M31, 12-03 "둘다 전혀 다른 제품")
+check('R31 매칭: 이름은 브랜드로만 정한다 — 일반명사(generic)는 낱말만 있는 줄일 때만, 그것도 0.78 로',
+  /generic: !!row\[11\]/.test(shopAi) && /if \(entry\.generic\)/.test(shopAi) &&
+  /var residue = normLines\[l\]\.replace\(norm, ''\)/.test(shopAi) && /residue\.length <= 1/.test(shopAi));
+check('R31 매칭: 제조사+제형/세기 조합만 2차 근거로 쓰고, 다른 브랜드가 보이면 그 항목을 버린다',
+  /function entryEvidence/.test(shopAi) && /if \(formHit && specHit\) return 0\.78/.test(shopAi) &&
+  /function brandConflict/.test(shopAi) && /if \(brandConflict\(entry, normLines\)\) continue/.test(shopAi));
+check('R31 매칭: 근거가 비슷한 다른 브랜드 두 개가 경합하면 사전 이름을 쓰지 않는다',
+  /TIE_MARGIN/.test(shopAi) && /Math\.abs\(otherHit\.score - best\.score\) < TIE_MARGIN\) return null/.test(shopAi));
+check('R31 매칭: v45 의 단서(clues) 덮어쓰기를 없앴다',
+  !/clues: \[/.test(shopAi) && !/clueScore/.test(shopAi));
+check('R31 사진: 방향 탐색은 작은 그림(760px)·jpn+eng 로 하고, 정밀 읽기는 이긴 방향만·사전 상품이 잡히면 즉시 멈춤',
+  /SHOP_PROBE_EDGE=760/.test(html) && /SHOP_OCR_LANGS='jpn\+eng'/.test(html) &&
+  /async function shopProbeTurn/.test(html) && /const turns=probes\[0\]\.yield>=SHOP_PROBE_GOOD\?\(\[0\]\)|const turns=probes\[0\]\.yield>=SHOP_PROBE_GOOD\?\[0\]:\[90,0,270\]/.test(html) &&
+  /function shopReadGood/.test(html) && /if\(rotate!==0&&shopReadGood\(record\)\)break/.test(html));
+check('R31 검색: Gemini 에 google_search 그라운딩을 켜고(도구+구조화 스키마), 응답의 출처·검색어를 읽는다',
+  /tools=\[\{google_search:\{\}\}\]/.test(html) && /groundingMetadata/.test(html) &&
+  /groundingChunks/.test(html) && /webSearchQueries/.test(html) && /searched:!!opts\.search/.test(html));
+check('R31 검색: 막히면 검색 없이·정확 모델로 내려가고, 어느 길로 갔는지 함께 돌려준다',
+  /const plan=\[/.test(html) && /\{model:SHOP_GEMINI_MODEL,search:false,timeout:16000\}/.test(html) &&
+  /\{model:SHOP_GEMINI_STRONG,search:true,timeout:26000\}/.test(html) && /searched:!!r\.searched,sources:r\.sources/.test(html));
+check('R31 검색: 가격을 지어내지 않는다 — 확인된 값만 넣고 photo/web/none 으로 근거를 밝힌다',
+  /가격을 절대 지어내지 마라/.test(html) && /priceBasis/.test(html) && /enum:\['photo','web','none'\]/.test(html));
+check('R31 응답: 잘린 JSON·코드펜스를 복구해 읽는다',
+  /function shopJsonParse/.test(html) && /replace\(\/,\\s\*\(\[}\\\]\]\)\/g,'\$1'\)/.test(html));
+check('R31 UX: 키 없이 검색하지 못하면 그 사실을 말하고 웹 검색 링크를 띄운다',
+  /shop-web-link/.test(html) && /function shopUpdateWebLink/.test(html) &&
+  /https:\/\/www\.google\.com\/search\?q=/.test(html) && /AI 설정 · Gemini 키/.test(html) &&
+  /인터넷에서 검색하지는 않아요/.test(html) && /aistudio\.google\.com\/apikey/.test(html));
 
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);

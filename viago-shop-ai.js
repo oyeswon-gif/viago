@@ -1,14 +1,25 @@
-// viago-shop-ai.js — 쇼핑 리스트 'AI 정리' 규칙 엔진 + 상품 사전 (v45, 2026-12-03)
+// viago-shop-ai.js — 쇼핑 리스트 'AI 정리' 규칙 엔진 + 상품 사전 (v46, 2026-12-03)
 // ─────────────────────────────────────────────────────────────
 // 왜 서버가 아니라 여기인가:
 //   VIAGO 는 GitHub Pages 정적 앱이고, 저장소는 공개다. API 키를 코드에 넣을 수 없고
-//   별도 서버 프록시도 없다(기존 '링크에서 장소 찾기'도 microlink 메타데이터만 읽는다).
-//   그래서 'AI 정리'는 두 단계다.
+//   별도 서버 프록시도 없다. 그래서 'AI 정리'는 두 단계다.
 //     ① 이 파일: 기기 안에서 도는 결정적 파서 — 상품명·엔화 가격·매장·카테고리·담당을 뽑고,
 //        사전에 있는 상품이면 예상 가격·추천 매장을 채운다. 네트워크 0건·오프라인 동작.
 //     ② (선택) 사용자가 이 기기에만 넣어 둔 Gemini 키가 있으면 index.html 이 Gemini 를 부른다.
 //        키는 localStorage 에만 있고 저장소·서버에 없다.
 //   파서는 순수 함수라 테스트에서 require 로 바로 부를 수 있다.
+//
+// v46 에서 바뀐 것 — '전혀 다른 제품이 나온다'는 12-03 제보의 원인을 규칙에서 없앴다:
+//   · v45 는 특징 단서(clues) 점수 0.65 만 넘으면 사전 항목으로 **덮어썼다**. 그래서
+//     `足の疲れに … 1時間` 같은 아무 발 관리 제품이 휴족시간이 되고, `坂角総本舗`의 다른 과자가
+//     유카리가 됐다(실측: 26개 표본 중 2건이 실제 다른 제품). 단서는 이제 **제조사+제형**처럼
+//     그 제품에만 붙는 조합일 때만, 그것도 다른 브랜드가 안 보일 때만 쓴다.
+//   · 상품 이름은 이제 **브랜드(고유명사)** 로만 정해진다. 브랜드가 안 읽히면 사전 이름을 쓰지 않고
+//     사진에서 읽힌 원어 줄 + 번역만 내보낸다. 틀린 이름보다 '못 읽었다'가 낫다.
+//   · fuzzy(오인식 허용) 비교는 4글자 이상 브랜드에만, 한 줄 안에서만, 0.80 이상일 때만 한다.
+//     v45 는 3글자 이름(`マスク`)까지 긴 글 전체를 창으로 밀어 비교해 3/4만 맞아도 붙었다.
+var SHOP_AI_VERSION = 'v46';
+
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
   else root.ViagoShopAI = factory();
@@ -51,336 +62,114 @@
   ];
   var BRANCHES = ['사카에', '나고야역', '오스', '미드랜드', '긴샤치', '야바초', '후시미', '나고야성', '츄부'];
 
-  // 상품 사전 — 사진·문장에서 이 상품이 인식되면 `한국어(원어)` 이름·현지 예상 가격(엔)·추천 매장을 채운다.
-  //   · name/priceJpy 는 나고야 드럭스토어·편의점·기념품점에서 실제로 파는 값의 **예상가**다(세금 포함, 2026-12 기준).
-  //   · keys 는 OCR·번역 글자에서 찾을 이름(일본어 원어 + 한국어 통칭). spaces 는 매칭 전에 지운다.
-  //   · clues 는 은박·반사광 때문에 글자가 틀리게 읽혀도 잡는 단서다(예: `フェビブクsテーラ剤` → 페이타스).
-  //   · size 는 `10枚`·`50매` 같은 수량. 사진에 다른 수량이 찍혀 있으면 그 항목은 고르지 않는다.
-  var CATALOG = [
+  // 상품 사전 — 행 하나가 상품 하나다.
+  //   brand : 그 제품에만 붙는 고유명사(일본어 원어 + 로마자 + 한국어 통칭). **이것만이 이름을 정한다.**
+  //   maker : 제조사. 브랜드가 안 읽혔을 때 form/spec 과 함께 쓰는 2차 근거.
+  //   form  : 제형 정규식(테이프·시트…), spec : 세기·라인(`5.0`·`Z`). 근거 조합에만 쓴다.
+  //   size  : `10枚`·`50매` 같은 수량. 사진에 다른 수량이 찍혀 있으면 그 항목은 고르지 않는다.
+  //   gener : 브랜드가 아닌 일반명사(마스크·생수·화장품…). 이름을 정하지 못하고, 짧은 한 줄일 때만 쓴다.
+  var ROWS = [
     // ── 드럭스토어 (나고야 栄·名駅·大須) ──────────────────────────────
-    {
-      id: 'feitas-z5', name: '히사미츠 페이타스 Z 5.0 10매', orig: 'フェイタスZ 5.0 10枚',
-      priceJpy: 980, store: '마츠모토키요시', category: '드럭', size: 10,
-      keys: ['フェイタスZ5.0', 'フェイタスZ', 'フェイタス', 'ヒサミツフェイタス', '페이타스Z', '페이타스'],
-      clues: [[/フェ[\u30a1-\u30f6]{0,3}[スズs]/i, 0.45], [/テーラ|テープ|貼る|剤/i, 0.3], [/久光|ヒサミツ|hisamitsu/i, 0.4], [/(?:久光|ヒサミツ)[\s\S]{0,40}[5５][.．][0０]|[5５][.．][0０][\s\S]{0,40}(?:久光|ヒサミツ)/i, 0.3], [/(?:テーラ|テープ|貼付|剤)[^\n]{0,14}[5５][.．][0０]|[5５][.．][0０][^\n]{0,14}(?:テーラ|テープ|貼付|剤)/i, 0.5], [/Z|ゼット/i, 0.1]]
-    },
-    {
-      id: 'feitas-50', name: '히사미츠 페이타스 5.0 50매', orig: 'フェイタス5.0 50枚',
-      priceJpy: 3300, store: '마츠모토키요시', category: '드럭', size: 50,
-      keys: ['フェイタス5.0', 'フェイタス50枚', 'ヒサミツフェイタス', '페이타스50매', '페이타스'],
-      clues: [[/フェ[\u30a1-\u30f6]{0,3}[スズs]/i, 0.45], [/テーラ|テープ|貼る|剤/i, 0.3], [/久光|ヒサミツ|hisamitsu/i, 0.4], [/(?:久光|ヒサミツ)[\s\S]{0,40}[5５][.．][0０]|[5５][.．][0０][\s\S]{0,40}(?:久光|ヒサミツ)/i, 0.3], [/(?:テーラ|テープ|貼付|剤)[^\n]{0,14}[5５][.．][0０]|[5５][.．][0０][^\n]{0,14}(?:テーラ|テープ|貼付|剤)/i, 0.5], [/50枚|50매/i, 0.3]]
-    },
-    {
-      id: 'loxonin-s', name: '록소닌 S 12정', orig: 'ロキソニンS 12錠',
-      priceJpy: 768, store: '마츠모토키요시', category: '드럭', size: 12,
-      keys: ['ロキソニンS12錠', 'ロキソニンS', '록소닌S', '록소닌'],
-      clues: [[/ロキ[\u30a1-\u30f6]{0,2}ン/i, 0.5], [/12錠|12정/i, 0.2], [/解熱|鎮痛/i, 0.2]]
-    },
-    {
-      id: 'loxonin-tape', name: '록소닌 S 테이프 7매', orig: 'ロキソニンSテープ 7枚',
-      priceJpy: 1080, store: '마츠모토키요시', category: '드럭', size: 7,
-      keys: ['ロキソニンSテープ', 'ロキソニンテープ', '록소닌테이프', '록소닌'],
-      clues: [[/ロキ[\u30a1-\u30f6]{0,2}ン/i, 0.45], [/テーラ|テープ/i, 0.35], [/7枚|7매/i, 0.2]]
-    },
-    {
-      id: 'salonpas', name: '사론파스 A 20매', orig: 'サロンパスA 20枚',
-      priceJpy: 900, store: '마츠모토키요시', category: '드럭', size: 20,
-      keys: ['サロンパスA', 'サロンパス', '사론파스']
-    },
-    {
-      id: 'kyusoku', name: '휴족시간 18매', orig: '休足時間 18枚',
-      priceJpy: 980, store: '마츠모토키요시', category: '드럭', size: 18,
-      keys: ['休足時間', '휴족시간'],
-      clues: [[/休.?時間/i, 0.55], [/18枚|18매/i, 0.25], [/足|脚/i, 0.15]]
-    },
-    {
-      id: 'ryukakusan', name: '류카쿠산 과립 20포', orig: '龍角散 20包',
-      priceJpy: 800, store: '마츠모토키요시', category: '드럭', size: 20,
-      keys: ['龍角散20包', '龍角散', '용각산']
-    },
-    {
-      id: 'ryukakusan-direct', name: '류카쿠산 다이렉트 16포', orig: '龍角散ダイレクト 16包',
-      priceJpy: 900, store: '마츠모토키요시', category: '드럭', size: 16,
-      keys: ['龍角散ダイレクト', '龍角散direct', '용각산다이렉트', '龍角散'],
-      clues: [[/ダイレクト/i, 0.5], [/16包|16포/i, 0.2]]
-    },
-    {
-      id: 'biofermin', name: '비오페르민 45정', orig: 'ビオフェルミン 45錠',
-      priceJpy: 700, store: '마츠모토키요시', category: '드럭', size: 45,
-      keys: ['ビオフェルミン', '비오페르민']
-    },
-    {
-      id: 'ohta-isan', name: '오타 이산 48포', orig: '太田胃散 48包',
-      priceJpy: 1600, store: '마츠모토키요시', category: '드럭', size: 48,
-      keys: ['太田胃散', '오타이산', '오타위산']
-    },
-    {
-      id: 'arinamin', name: '아리나민 60정', orig: 'アリナミン 60錠',
-      priceJpy: 3000, store: '마츠모토키요시', category: '드럭', size: 60,
-      keys: ['アリナミン', '아리나민']
-    },
-    {
-      id: 'yunkeru', name: '유엔켈 30ml', orig: 'ユンケル 30ml',
-      priceJpy: 800, store: '마츠모토키요시', category: '드럭',
-      keys: ['ユンケル', '유엔켈']
-    },
-    {
-      id: 'lipovitan', name: '리포비탄 D 100ml', orig: 'リポビタンD 100ml',
-      priceJpy: 250, store: '마츠모토키요시', category: '드럭',
-      keys: ['リポビタンD', '리포비탄D']
-    },
-    {
-      id: 'kabejin', name: '캐베진 24정', orig: 'キャベジン 24錠',
-      priceJpy: 600, store: '마츠모토키요시', category: '드럭', size: 24,
-      keys: ['キャベジン', '캐베진']
-    },
-    {
-      id: 'paburon', name: '파브론 S 24포', orig: 'パブロンS 24包',
-      priceJpy: 1000, store: '마츠모토키요시', category: '드럭', size: 24,
-      keys: ['パブロンS', 'パブロン', '파브론']
-    },
-    {
-      id: 'eve-a', name: '이브 A정 20정', orig: 'イブA錠 20錠',
-      priceJpy: 800, store: '마츠모토키요시', category: '드럭', size: 20,
-      keys: ['イブA錠', 'イブA', '이브A정', '이브A']
-    },
-    {
-      id: 'anessa', name: '아네사 퍼펙트 UV 스킨케어 밀크 60ml', orig: 'アネッサ パーフェクトUV スキンケアミルク 60ml',
-      priceJpy: 2980, store: '마츠모토키요시', category: '드럭',
-      keys: ['アネッサ', 'anessa', '아네사', '아넷사']
-    },
-    {
-      id: 'biore-uv', name: '비오레 UV 아쿠아리치 50g', orig: 'ビオレUV アクアリッチ 50g',
-      priceJpy: 900, store: '마츠모토키요시', category: '드럭',
-      keys: ['ビオレUV', 'ビオレ', '비오레']
-    },
-    {
-      id: 'skii-essence', name: 'SK-II 페이셜 트리트먼트 에센스 230ml', orig: 'SK-II フェイシャル トリートメント エッセンス 230ml',
-      priceJpy: 27000, store: '미츠코시', category: '백화점',
-      keys: ['SK-II', 'SK2', 'フェイシャルトリートメントエッセンス', 'SK-II에센스']
-    },
-    {
-      id: 'mask', name: '마스크 30매', orig: 'マスク 30枚',
-      priceJpy: 700, store: '마츠모토키요시', category: '드럭', size: 30,
-      keys: ['マスク30枚', 'マスク', '마스크']
-    },
-    {
-      id: 'contact', name: '콘택트렌즈', orig: 'コンタクトレンズ',
-      priceJpy: 3000, store: '마츠모토키요시', category: '드럭',
-      keys: ['コンタクトレンズ', 'コンタクト', '콘택트렌즈', '콘택트']
-    },
-    {
-      id: 'lip-balm', name: '립밤', orig: 'リップクリーム',
-      priceJpy: 500, store: '마츠모토키요시', category: '드럭',
-      keys: ['リップクリーム', '립밤', '립크림']
-    },
-    {
-      id: 'vitamin', name: '비타민', orig: 'ビタミン',
-      priceJpy: 1500, store: '마츠모토키요시', category: '드럭',
-      keys: ['ビタミン', '비타민']
-    },
-    {
-      id: 'hand-cream', name: '우레아 핸드크림 60g', orig: '尿素ハンドクリーム 60g',
-      priceJpy: 600, store: '마츠모토키요시', category: '드럭',
-      keys: ['尿素ハンドクリーム', 'ハンドクリーム', '핸드크림']
-    },
-    {
-      id: 'hokkairo', name: '핫팩 10매', orig: 'ホッカイロ 10枚',
-      priceJpy: 500, store: '마츠모토키요시', category: '드럭', size: 10,
-      keys: ['ホッカイロ', '핫팩', '카이로']
-    },
-    {
-      id: 'netsusama', name: '네쓰사마 시트 16매', orig: '熱さまシート 16枚',
-      priceJpy: 700, store: '마츠모토키요시', category: '드럭', size: 16,
-      keys: ['熱さまシート', '熱さま', '네쓰사마']
-    },
-    {
-      id: 'nodoame', name: '류카쿠산 목캔디', orig: '龍角散のど飴',
-      priceJpy: 250, store: '마츠모토키요시', category: '드럭',
-      keys: ['龍角散のど飴', 'のど飴', '목캔디']
-    },
-
+    ['feitas-z5', '히사미츠 페이타스 Z 5.0 10매', 'フェイタスZ 5.0 10枚', 980, '마츠모토키요시', '드럭', 10,
+      ['フェイタスZ', 'フェイタス', 'ヒサミツフェイタス', '페이타스Z', '페이타스'], ['久光', 'ヒサミツ'], /テーラ|テープ|貼る|貼付|剤/, ['5.0', 'Z']],
+    ['feitas-50', '히사미츠 페이타스 5.0 50매', 'フェイタス5.0 50枚', 3300, '마츠모토키요시', '드럭', 50,
+      ['フェイタス5.0', 'フェイタス', 'ヒサミツフェイタス', '페이타스'], ['久光', 'ヒサミツ'], /テーラ|テープ|貼る|貼付|剤/, ['5.0']],
+    ['loxonin-s', '록소닌 S 12정', 'ロキソニンS 12錠', 768, '마츠모토키요시', '드럭', 12,
+      ['ロキソニンS', 'ロキソニンS12錠', '록소닌S', '록소닌'], ['第一三共'], /錠|剤/, ['12錠']],
+    ['loxonin-tape', '록소닌 S 테이프 7매', 'ロキソニンSテープ 7枚', 1080, '마츠모토키요시', '드럭', 7,
+      ['ロキソニンSテープ', 'ロキソニンテープ', '록소닌테이프'], ['第一三共'], /テーラ|テープ|貼る|貼付/, ['7枚']],
+    ['salonpas', '사론파스 A 20매', 'サロンパスA 20枚', 900, '마츠모토키요시', '드럭', 20,
+      ['サロンパスA', 'サロンパス', '사론파스'], ['久光', 'ヒサミツ'], /テーラ|テープ|貼る|貼付/, []],
+    ['kyusoku', '휴족시간 18매', '休足時間 18枚', 980, '마츠모토키요시', '드럭', 18,
+      ['休足時間', '휴족시간'], ['ライオン', '小林製薬'], /シート|貼る|冷却/, ['18枚']],
+    ['ryukakusan', '류카쿠산 과립 20포', '龍角散 20包', 800, '마츠모토키요시', '드럭', 20,
+      ['龍角散', '용각산'], [], /顆粒|顆粒剤|散/, ['20包']],
+    ['ryukakusan-direct', '류카쿠산 다이렉트 16포', '龍角散ダイレクト 16包', 900, '마츠모토키요시', '드럭', 16,
+      ['龍角散ダイレクト', '龍角散direct', '용각산다이렉트'], [], /ダイレクト|顆粒/, ['16包']],
+    ['biofermin', '비오페르민 45정', 'ビオフェルミン 45錠', 700, '마츠모토키요시', '드럭', 45,
+      ['ビオフェルミン', '비오페르민'], [], /錠|散/, []],
+    ['ohta-isan', '오타 이산 48포', '太田胃散 48包', 1600, '마츠모토키요시', '드럭', 48,
+      ['太田胃散', '오타이산', '오타위산'], ['太田胃散'], /散|包/, ['48包']],
+    ['arinamin', '아리나민 60정', 'アリナミン 60錠', 3000, '마츠모토키요시', '드럭', 60,
+      ['アリナミン', '아리나민'], ['武田', 'アリナミン製薬'], /錠|剤/, []],
+    ['yunkeru', '유엔켈 30ml', 'ユンケル 30ml', 800, '마츠모토키요시', '드럭', 0,
+      ['ユンケル', '유엔켈'], ['佐藤製薬'], /ドリンク|液/, []],
+    ['lipovitan', '리포비탄 D 100ml', 'リポビタンD 100ml', 250, '마츠모토키요시', '드럭', 0,
+      ['リポビタンD', 'リポビタン', '리포비탄D'], ['大正製薬'], /ドリンク|液/, []],
+    ['kabejin', '캐베진 24정', 'キャベジン 24錠', 600, '마츠모토키요시', '드럭', 24,
+      ['キャベジン', '캐베진'], ['興和'], /錠|剤/, []],
+    ['paburon', '파브론 S 24포', 'パブロンS 24包', 1000, '마츠모토키요시', '드럭', 24,
+      ['パブロンS', 'パブロン', '파브론'], ['大正製薬'], /顆粒|散|錠/, []],
+    ['eve-a', '이브 A정 20정', 'イブA錠 20錠', 800, '마츠모토키요시', '드럭', 20,
+      ['イブA錠', 'イブA', '이브A정', '이브A'], ['エスエス製薬'], /錠|剤/, ['20錠']],
+    ['anessa', '아네사 퍼펙트 UV 스킨케어 밀크 60ml', 'アネッサ パーフェクトUV スキンケアミルク 60ml', 2980, '마츠모토키요시', '드럭', 0,
+      ['アネッサ', 'anessa', '아네사', '아넷사'], ['資生堂'], /日やけ止め|UV|ミルク/, []],
+    ['biore-uv', '비오레 UV 아쿠아리치 50g', 'ビオレUV アクアリッチ 50g', 900, '마츠모토키요시', '드럭', 0,
+      ['ビオレUV', 'ビオレu', '비오레UV'], ['花王'], /UV|日やけ止め/, []],
+    ['skii-essence', 'SK-II 페이셜 트리트먼트 에센스 230ml', 'SK-II フェイシャル トリートメント エッセンス 230ml', 27000, '미츠코시', '백화점', 0,
+      ['SK-II', 'SK2', 'フェイシャルトリートメントエッセンス'], ['P&G', 'SK-II'], /エッセンス|化粧水/, []],
+    ['mask', '마스크 30매', 'マスク 30枚', 700, '마츠모토키요시', '드럭', 30, ['マスク', '마스크'], [], null, [], true],
+    ['contact', '콘택트렌즈', 'コンタクトレンズ', 3000, '마츠모토키요시', '드럭', 0, ['コンタクトレンズ', '콘택트렌즈'], [], null, [], true],
+    ['lip-balm', '립밤', 'リップクリーム', 500, '마츠모토키요시', '드럭', 0, ['リップクリーム', '립밤', '립크림'], [], null, [], true],
+    ['vitamin', '비타민', 'ビタミン', 1500, '마츠모토키요시', '드럭', 0, ['ビタミン', '비타민'], [], null, [], true],
+    ['hand-cream', '우레아 핸드크림 60g', '尿素ハンドクリーム 60g', 600, '마츠모토키요시', '드럭', 0,
+      ['尿素ハンドクリーム', 'ハンドクリーム', '핸드크림'], [], null, [], true],
+    ['hokkairo', '핫팩 10매', 'ホッカイロ 10枚', 500, '마츠모토키요시', '드럭', 10, ['ホッカイロ', '핫팩', '카이로'], [], /貼る|腰|足/, []],
+    ['netsusama', '네쓰사마 시트 16매', '熱さまシート 16枚', 700, '마츠모토키요시', '드럭', 16,
+      ['熱さまシート', '熱さま', '네쓰사마'], ['小林製薬'], /シート|冷却/, []],
+    ['nodoame', '류카쿠산 목캔디', '龍角散のど飴', 250, '마츠모토키요시', '드럭', 0,
+      ['龍角散のど飴', 'のど飴'], ['龍角散'], /飴|のど/, []],
     // ── 편의점 ────────────────────────────────────────────────
-    {
-      id: 'onigiri', name: '오니기리', orig: 'おにぎり',
-      priceJpy: 180, store: '세븐일레븐', category: '편의점',
-      keys: ['おにぎり', '오니기리', '주먹밥']
-    },
-    {
-      id: 'bento', name: '도시락', orig: '弁当',
-      priceJpy: 650, store: '세븐일레븐', category: '편의점',
-      keys: ['弁当', 'お弁当', '도시락', '벤토']
-    },
-    {
-      id: 'sandwich', name: '샌드위치', orig: 'サンドイッチ',
-      priceJpy: 400, store: '세븐일레븐', category: '편의점',
-      keys: ['サンドイッチ', '샌드위치']
-    },
-    {
-      id: 'asahi-superdry', name: '아사히 슈퍼드라이 350ml', orig: 'アサヒスーパードライ 350ml',
-      priceJpy: 250, store: '세븐일레븐', category: '편의점',
-      keys: ['スーパードライ', 'アサヒビール', '슈퍼드라이', '아사히']
-    },
-    {
-      id: 'highball', name: '하이볼 350ml', orig: 'ハイボール 350ml',
-      priceJpy: 250, store: '세븐일레븐', category: '편의점',
-      keys: ['ハイボール', '하이볼']
-    },
-    {
-      id: 'iyemon', name: '이에몬 녹차 600ml', orig: '伊右衛門 600ml',
-      priceJpy: 160, store: '세븐일레븐', category: '편의점',
-      keys: ['伊右衛門', '이에몬']
-    },
-    {
-      id: 'water', name: '생수 500ml', orig: '水 500ml',
-      priceJpy: 120, store: '세븐일레븐', category: '편의점',
-      keys: ['天然水', 'ミネラルウォーター', '생수']
-    },
-    {
-      id: 'karaage', name: '카라아게', orig: 'からあげ',
-      priceJpy: 250, store: '세븐일레븐', category: '편의점',
-      keys: ['からあげ', '唐揚げ', '카라아게']
-    },
-    {
-      id: 'oden', name: '오뎅', orig: 'おでん',
-      priceJpy: 150, store: '세븐일레븐', category: '편의점',
-      keys: ['おでん', '오뎅']
-    },
-    {
-      id: 'famichiki', name: '패밀리마트 파미치키', orig: 'ファミチキ',
-      priceJpy: 220, store: '패밀리마트', category: '편의점',
-      keys: ['ファミチキ', '파미치키']
-    },
-
+    ['onigiri', '오니기리', 'おにぎり', 180, '세븐일레븐', '편의점', 0, ['おにぎり', '오니기리', '주먹밥'], [], null, [], true],
+    ['bento', '도시락', '弁当', 650, '세븐일레븐', '편의점', 0, ['弁当', 'お弁当', '도시락', '벤토'], [], null, [], true],
+    ['sandwich', '샌드위치', 'サンドイッチ', 400, '세븐일레븐', '편의점', 0, ['サンドイッチ', '샌드위치'], [], null, [], true],
+    ['asahi-superdry', '아사히 슈퍼드라이 350ml', 'アサヒスーパードライ 350ml', 250, '세븐일레븐', '편의점', 0,
+      ['スーパードライ', 'アサヒスーパードライ', '슈퍼드라이'], ['アサヒ'], /ビール|缶/, []],
+    ['highball', '하이볼 350ml', 'ハイボール 350ml', 250, '세븐일레븐', '편의점', 0, ['ハイボール', '하이볼'], [], null, [], true],
+    ['iyemon', '이에몬 녹차 600ml', '伊右衛門 600ml', 160, '세븐일레븐', '편의점', 0, ['伊右衛門', '이에몬'], ['サントリー'], /茶|緑茶/, []],
+    ['water', '생수 500ml', '水 500ml', 120, '세븐일레븐', '편의점', 0, ['天然水', 'ミネラルウォーター', '생수'], [], null, [], true],
+    ['karaage', '카라아게', 'からあげ', 250, '세븐일레븐', '편의점', 0, ['からあげ', '唐揚げ', '카라아게'], [], null, [], true],
+    ['oden', '오뎅', 'おでん', 150, '세븐일레븐', '편의점', 0, ['おでん', '오뎅'], [], null, [], true],
+    ['famichiki', '패밀리마트 파미치키', 'ファミチキ', 220, '패밀리마트', '편의점', 0, ['ファミチキ', '파미치키'], [], /チキン|からあげ/, []],
     // ── 나고야 기념품 ──────────────────────────────────────────
-    {
-      id: 'shiroi-koibito', name: '시로이코이비토 9매', orig: '白い恋人 9枚',
-      priceJpy: 864, store: '나고야 공항', category: '기념품', size: 9,
-      keys: ['白い恋人', '시로이코이비토']
-    },
-    {
-      id: 'akafuku', name: '아카후쿠 8개', orig: '赤福餅 8個',
-      priceJpy: 900, store: '나고야역', category: '기념품', size: 8,
-      keys: ['赤福', '아카후쿠']
-    },
-    {
-      id: 'uiro', name: '아오야나기 우이로 10개', orig: '青柳ういろう 10個',
-      priceJpy: 1080, store: '나고야역', category: '기념품', size: 10,
-      keys: ['青柳ういろう', 'ういろう', '우이로']
-    },
-    {
-      id: 'yukari', name: '유카리 10매', orig: 'ゆかり 10枚',
-      priceJpy: 918, store: '나고야역', category: '기념품', size: 10,
-      keys: ['ゆかり', '유카리', '坂角']
-    },
-    {
-      id: 'ogura-toast', name: '오구라 토스트 랑그드샤 10매', orig: '小倉トーストラングドシャ 10枚',
-      priceJpy: 1240, store: '나고야역', category: '기념품', size: 10,
-      keys: ['小倉トーストラングドシャ', '小倉トースト', '오구라토스트']
-    },
-    {
-      id: 'jagabee-tebasaki', name: '자갸리코 테바사키맛 160g', orig: 'じゃがりこ 手羽先味 160g',
-      priceJpy: 1080, store: '나고야역', category: '기념품',
-      keys: ['じゃがりこ', '자갸리코']
-    },
-    {
-      id: 'sanwa-tebani', name: '산와 테바니 6개', orig: 'さんわの手羽煮 6本',
-      priceJpy: 1177, store: '나고야역', category: '기념품', size: 6,
-      keys: ['さんわの手羽煮', '手羽煮', '테바니']
-    },
-    {
-      id: 'kishimen', name: '키시멘 2인분', orig: 'きしめん 2人前',
-      priceJpy: 700, store: '나고야역', category: '기념품',
-      keys: ['きしめん', '키시멘']
-    },
-    {
-      id: 'miso-nikomi', name: '미소니코미 우동 2인분', orig: '味噌煮込みうどん 2人前',
-      priceJpy: 800, store: '나고야역', category: '기념품',
-      keys: ['味噌煮込みうどん', 'みそ煮込み', '미소니코미']
-    },
-    {
-      id: 'hatcho-miso', name: '핫초 미소 750g', orig: '八丁味噌 750g',
-      priceJpy: 900, store: '나고야역', category: '기념품',
-      keys: ['八丁味噌', '하치초미소', '핫초미소']
-    },
-    {
-      id: 'nagoya-france', name: '나고야 프랑스 푸치 5개', orig: '名古屋ふらんすプチ 5個',
-      priceJpy: 648, store: '나고야역', category: '기념품', size: 5,
-      keys: ['名古屋ふらんす', '나고야프랑스']
-    },
-    {
-      id: 'piyorin', name: '피요린 4개', orig: 'ぴよりん 4個',
-      priceJpy: 1200, store: '나고야역', category: '기념품', size: 4,
-      keys: ['ぴよりん', '피요린']
-    },
-    {
-      id: 'kitkat', name: '키트캣 12매', orig: 'キットカット 12枚',
-      priceJpy: 800, store: '돈키호테', category: '기념품', size: 12,
-      keys: ['キットカット', 'kitkat', '키트캣']
-    },
-    {
-      id: 'pocky', name: '포키', orig: 'ポッキー',
-      priceJpy: 400, store: '돈키호테', category: '기념품',
-      keys: ['ポッキー', 'pocky', '포키']
-    },
-    {
-      id: 'hanko', name: '이름 도장', orig: 'ハンコ',
-      priceJpy: 3000, store: '도큐핸즈', category: '기념품',
-      keys: ['ハンコ', 'はんこ', '도장']
-    },
-    {
-      id: 'postcard', name: '기념품 엽서', orig: 'ポストカード',
-      priceJpy: 400, store: '나고야역', category: '기념품',
-      keys: ['ポストカード', 'マグネット', '엽서', '마그넷']
-    },
-    {
-      id: 'ebisen', name: '에비센베이', orig: 'えびせんべい',
-      priceJpy: 1000, store: '나고야 공항', category: '기념품',
-      keys: ['えびせんべい', 'エビせんべい', '에비센']
-    },
-    {
-      id: 'nagoya-jo', name: '나고야죠 14개', orig: 'なごや嬢 14本',
-      priceJpy: 972, store: '나고야역', category: '기념품', size: 14,
-      keys: ['なごや嬢', '나고야죠']
-    },
-
+    ['shiroi-koibito', '시로이코이비토 9매', '白い恋人 9枚', 864, '나고야 공항', '기념품', 9, ['白い恋人', '시로이코이비토'], ['石屋製菓'], /クッキー|菓子/, []],
+    ['akafuku', '아카후쿠 8개', '赤福餅 8個', 900, '나고야역', '기념품', 8, ['赤福', '아카후쿠'], ['赤福'], /餅|麻糬/, []],
+    ['uiro', '아오야나기 우이로 10개', '青柳ういろう 10個', 1080, '나고야역', '기념품', 10, ['青柳ういろう', 'ういろう', '우이로'], ['青柳総本家'], /ういろう/, []],
+    ['yukari', '유카리 10매', 'ゆかり 10枚', 918, '나고야역', '기념품', 10, ['ゆかり', '유카리'], ['坂角'], /せんべい|煎餅/, []],
+    ['ogura-toast', '오구라 토스트 랑그드샤 10매', '小倉トーストラングドシャ 10枚', 1240, '나고야역', '기념품', 10,
+      ['小倉トーストラングドシャ', '小倉トースト', '오구라토스트'], [], /ラングドシャ|クッキー/, []],
+    ['jagabee-tebasaki', '자갸리코 테바사키맛 160g', 'じゃがりこ 手羽先味 160g', 1080, '나고야역', '기념품', 0,
+      ['じゃがりこ', '자갸리코'], ['カルビー'], /スナック|手羽先/, []],
+    ['sanwa-tebani', '산와 테바니 6개', 'さんわの手羽煮 6本', 1177, '나고야역', '기념품', 6, ['さんわの手羽煮', '手羽煮', '테바니'], ['さんわ'], /手羽|煮/, []],
+    ['kishimen', '키시멘 2인분', 'きしめん 2人前', 700, '나고야역', '기념품', 0, ['きしめん', '키시멘'], [], /麺|めん/, []],
+    ['miso-nikomi', '미소니코미 우동 2인분', '味噌煮込みうどん 2人前', 800, '나고야역', '기념품', 0,
+      ['味噌煮込みうどん', 'みそ煮込み', '미소니코미'], [], /うどん|麺/, []],
+    ['hatcho-miso', '핫초 미소 750g', '八丁味噌 750g', 900, '나고야역', '기념품', 0, ['八丁味噌', '하치초미소', '핫초미소'], [], /味噌/, []],
+    ['nagoya-france', '나고야 프랑스 푸치 5개', '名古屋ふらんすプチ 5個', 648, '나고야역', '기념품', 5, ['名古屋ふらんす', '나고야프랑스'], [], /クッキー|菓子/, []],
+    ['piyorin', '피요린 4개', 'ぴよりん 4個', 1200, '나고야역', '기념품', 4, ['ぴよりん', '피요린'], [], /ケーキ|プリン/, []],
+    ['kitkat', '키트캣 12매', 'キットカット 12枚', 800, '돈키호테', '기념품', 12, ['キットカット', 'kitkat', '키트캣'], ['ネスレ'], /チョコ/, []],
+    ['pocky', '포키', 'ポッキー', 400, '돈키호테', '기념품', 0, ['ポッキー', 'pocky', '포키'], ['グリコ'], /チョコ|スナック/, []],
+    ['hanko', '이름 도장', 'ハンコ', 3000, '도큐핸즈', '기념품', 0, ['ハンコ', 'はんこ', '도장'], [], null, [], true],
+    ['postcard', '기념품 엽서', 'ポストカード', 400, '나고야역', '기념품', 0, ['ポストカード', 'マグネット', '엽서', '마그넷'], [], null, [], true],
+    ['ebisen', '에비센베이', 'えびせんべい', 1000, '나고야 공항', '기념품', 0, ['えびせんべい', 'エビせんべい', '에비센'], [], /せんべい|煎餅/, []],
+    ['nagoya-jo', '나고야죠 14개', 'なごや嬢 14本', 972, '나고야역', '기념품', 14, ['なごや嬢', '나고야죠'], [], /バウム|菓子/, []],
     // ── 백화점·기타 ───────────────────────────────────────────
-    {
-      id: 'necktie', name: '넥타이', orig: 'ネクタイ',
-      priceJpy: 37400, store: '미츠코시', category: '백화점',
-      keys: ['ネクタイ', '넥타이']
-    },
-    {
-      id: 'cosmetics', name: '화장품 세트', orig: '化粧品',
-      priceJpy: 5000, store: '미츠코시', category: '백화점',
-      keys: ['化粧品', '화장품']
-    },
-    {
-      id: 'heattech', name: '유니클로 히트텍', orig: 'ヒートテック',
-      priceJpy: 1500, store: '유니클로', category: '기타',
-      keys: ['ヒートテック', 'heattech', '히트텍']
-    },
-    {
-      id: 'umbrella', name: '접이식 우산', orig: '折りたたみ傘',
-      priceJpy: 1100, store: '편의점', category: '편의점',
-      keys: ['折りたたみ傘', '傘', '우산']
-    },
-    {
-      id: 'battery', name: '건전지', orig: '乾電池',
-      priceJpy: 300, store: '돈키호테', category: '기타',
-      keys: ['乾電池', '건전지']
-    },
-    {
-      id: 'charger', name: '충전기', orig: '充電器',
-      priceJpy: 2000, store: '빅카메라', category: '기타',
-      keys: ['充電器', '충전기']
-    },
-    {
-      id: 'compression-bag', name: '압축팩', orig: '圧縮袋',
-      priceJpy: 500, store: '돈키호테', category: '기타',
-      keys: ['圧縮袋', '압축팩']
-    }
+    ['necktie', '넥타이', 'ネクタイ', 37400, '미츠코시', '백화점', 0, ['ネクタイ', '넥타이'], [], null, [], true],
+    ['cosmetics', '화장품 세트', '化粧品', 5000, '미츠코시', '백화점', 0, ['化粧品', '화장품'], [], null, [], true],
+    ['heattech', '유니클로 히트텍', 'ヒートテック', 1500, '유니클로', '기타', 0, ['ヒートテック', 'heattech', '히트텍'], ['ユニクロ'], /インナー|保温/, []],
+    ['umbrella', '접이식 우산', '折りたたみ傘', 1100, '편의점', '편의점', 0, ['折りたたみ傘', '傘', '우산'], [], null, [], true],
+    ['battery', '건전지', '乾電池', 300, '돈키호테', '기타', 0, ['乾電池', '건전지'], [], null, [], true],
+    ['charger', '충전기', '充電器', 2000, '빅카메라', '기타', 0, ['充電器', '충전기'], [], null, [], true],
+    ['compression-bag', '압축팩', '圧縮袋', 500, '돈키호테', '기타', 0, ['圧縮袋', '압축팩'], [], null, [], true]
   ];
+
+  var CATALOG = ROWS.map(function (row) {
+    return {
+      id: row[0], name: row[1], orig: row[2], priceJpy: row[3], store: row[4], category: row[5], size: row[6] || 0,
+      keys: row[7].slice(), brand: row[7].slice(), maker: (row[8] || []).slice(), form: row[9] || null,
+      spec: (row[10] || []).slice(), generic: !!row[11]
+    };
+  });
 
   var CAT_HINTS = [
     ['드럭', /드럭|약국|의약|화장품|립|선크림|비타민|콘택트|페이타스|フェイタ|마스크|상비약|히사미츠|마츠모토키요시|다이코쿠|스기\s*약|医薬品|薬|药品|藥品|化粧品|ドラッグ/i],
@@ -428,22 +217,20 @@
       .replace(/[「」『』"“”'']/g, '')
       .replace(/\s+/g, ' ')
       .trim()
-      .replace(/^[-–—·|:,\\/]+|[-–—·|:,\\/]+$/g, '')
+      .replace(/^[-–—·|:,\\\/]+|[-–—·|:,\\\/]+$/g, '')
       .trim();
     return max ? out.slice(0, max) : out;
   }
   function escapeRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function hasKorean(s) { return /[\uac00-\ud7a3]/.test(String(s == null ? '' : s)); }
 
-  // ── 퍼지(오인식 허용) 매칭 ─────────────────────────────────────────
-  //   Tesseract 는 은박 봉투·반사광에서 `フェイタス` 를 `フェビブクs` 로, `テープ` 를 `テーラ` 로 읽는다.
-  //   글자 단위 편집거리만으로는 6글자 중 4글자가 틀려 못 잡으므로, ① 이름 창(window) 유사도
-  //   ② 상품 특징 단서(clues: 브랜드·제형·수량·성분) 점수 를 함께 본다.
+  // ── 정규화·비교 ─────────────────────────────────────────────────
+  //   NFKC(전각→반각) → 소문자 → 가타카나→히라카나 → 남는 글자는 숫자·영문·가나·한자·한글만.
+  //   OCR 이 가나를 섞어 읽어도 같은 글자로 보고, 기호·공백은 비교에서 뺀다.
   function normText(value) {
     var s = String(value == null ? '' : value);
     try { if (s.normalize) s = s.normalize('NFKC'); } catch (e) {}
     s = s.toLowerCase();
-    // 가타카나 → 히라카나 (OCR 이 가나를 섞어 읽어도 같은 글자로 본다)
     s = s.replace(/[\u30a1-\u30f6]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); });
     return s.replace(/[^0-9a-z\u3040-\u309f\u4e00-\u9fff\uac00-\ud7a3]/g, '');
   }
@@ -466,15 +253,17 @@
     var max = Math.max(a.length, b.length);
     return max ? 1 - editDistance(a, b) / max : 0;
   }
-  // 긴 줄 안에서 이름 길이만큼의 창을 밀어 가장 비슷한 조각을 찾는다.
+  // 한 줄 안에서 이름 길이만큼의 창을 밀어 가장 비슷한 조각을 찾는다.
+  //   v46: 브랜드는 한 줄 안에서만 비교한다. 줄을 넘어 이어 붙이면 관계없는 글자가 섞여
+  //   엉뚱한 상품이 붙는다(v45 오탐의 한 원인).
   function windowSimilarity(hay, needle) {
     if (!hay || !needle) return 0;
     if (hay.indexOf(needle) >= 0) return 1;
-    if (needle.length < 3) return 0;
-    var best = 0, sizes = [needle.length, needle.length - 1, needle.length + 1], s, len, i, sim;
+    if (needle.length < 4) return 0;
+    var best = 0, sizes = [needle.length, needle.length - 1], s, len, i, sim;
     for (s = 0; s < sizes.length; s++) {
       len = sizes[s];
-      if (len < 3 || len > hay.length) continue;
+      if (len < 4 || len > hay.length) continue;
       for (i = 0; i + len <= hay.length; i++) {
         sim = similarity(hay.slice(i, i + len), needle);
         if (sim > best) { best = sim; if (best > 0.999) return 1; }
@@ -482,46 +271,147 @@
     }
     return best;
   }
-  // 사진에 찍힌 수량(`10枚`·`50매`) — 상품 사전의 size 와 다르면 그 항목을 고르지 않는다.
+  var SIZE_RE = /(?:^|[^0-9])(\d{1,3})\s*(?:枚|매|錠|정|包|포|個|개|本|입|人前)/g;
+  // 사진에 찍힌 수량(`10枚`·`50매`) — 사전 항목의 수량과 다르면 그 항목을 고르지 않는다.
+  function sizesInText(text) {
+    var out = [], m, src = String(text || '');
+    SIZE_RE.lastIndex = 0;
+    while ((m = SIZE_RE.exec(src))) {
+      var n = Number(m[1]);
+      if (n > 0 && out.indexOf(n) < 0) out.push(n);
+    }
+    return out;
+  }
   function sizeInText(text) {
-    var m = /(\d{1,3})\s*(?:枚|매|錠|정|包|포|個|개|本|입|人前)/.exec(String(text || ''));
-    return m ? Number(m[1]) : 0;
+    var list = sizesInText(text);
+    return list.length ? list[0] : 0;
+  }
+
+  // ── 사전 매칭 (v46 · 브랜드 우선) ─────────────────────────────────
+  //   이름을 정할 수 있는 근거는 셋뿐이고, 모두 **그 제품에만 붙는 글자**를 요구한다.
+  //     ① 이름  : 브랜드가 한 줄 안에 그대로 있다            → 1.00
+  //     ② 오인식: 4글자 이상 브랜드가 한 줄에서 0.80 이상     → 0.80~0.99 (한 글자 틀림까지)
+  //     ③ 조합  : 제조사 + 제형(또는 세기)가 함께 있다        → 0.72
+  //   셋 다 없으면 **사전 이름을 쓰지 않는다**. 다른 브랜드가 또렷이 보이면 그 항목은 버린다(교차 오탐 차단).
+  var NAME_THRESHOLD = 0.8, EVIDENCE_THRESHOLD = 0.72, TIE_MARGIN = 0.08;
+  var CJK_LINE = /[\u3040-\u30ff\u4e00-\u9fff]/;
+  function cjkRatio(s) {
+    var chars = String(s || '').replace(/\s+/g, '');
+    if (!chars) return 0;
+    var cjk = (chars.match(/[\u3040-\u30ff\u4e00-\u9fff]/g) || []).length;
+    return cjk / chars.length;
+  }
+  function entryBrandHits(entry, lines, normLines) {
+    var best = 0, kind = '';
+    for (var b = 0; b < entry.brand.length; b++) {
+      var brandNorm = normText(entry.brand[b]);
+      if (brandNorm.length < 2) continue;
+      for (var l = 0; l < normLines.length; l++) {
+        if (normLines[l].indexOf(brandNorm) >= 0) return { score: 1, kind: 'name', brand: entry.brand[b] };
+      }
+    }
+    // 오인식 비교 — 이름처럼 보이는 짧은 줄만, 브랜드가 4글자 이상일 때만.
+    var ordered = lines.map(function (line, index) { return { line: line, norm: normLines[index], score: nameScore(line) }; })
+      .filter(function (item) { return item.norm && item.norm.length >= 4 && item.norm.length <= 46 && (!CJK_LINE.test(item.line) || cjkRatio(item.line) >= 0.5); })
+      .sort(function (a, b2) { return b2.score - a.score; })
+      .slice(0, 6);
+    for (var b2 = 0; b2 < entry.brand.length; b2++) {
+      var needle = normText(entry.brand[b2]);
+      if (needle.length < 4) continue;
+      for (var o = 0; o < ordered.length; o++) {
+        var sim = windowSimilarity(ordered[o].norm, needle);
+        if (sim > best) { best = sim; kind = sim >= NAME_THRESHOLD ? 'fuzzy' : ''; }
+      }
+    }
+    return { score: best, kind: best >= NAME_THRESHOLD ? 'fuzzy' : '' };
+  }
+  function entryEvidence(entry, text, normLines) {
+    if (!entry.maker.length) return 0;
+    var makerHit = false;
+    for (var m = 0; m < entry.maker.length; m++) {
+      var makerNorm = normText(entry.maker[m]);
+      if (makerNorm && normLines.some(function (line) { return line.indexOf(makerNorm) >= 0; })) { makerHit = true; break; }
+    }
+    if (!makerHit) return 0;
+    var formHit = !!(entry.form && entry.form.test(text));
+    var specHit = entry.spec.some(function (s) { return normText(text).indexOf(normText(s)) >= 0; });
+    if (formHit && specHit) return 0.78;
+    if (formHit || specHit) return 0.72;
+    return 0;
+  }
+  function brandConflict(entry, normLines) {
+    // 다른 상품의 브랜드가 또렷이 보이면 이 항목은 고르지 않는다.
+    for (var c = 0; c < CATALOG.length; c++) {
+      var other = CATALOG[c];
+      if (other === entry || other.generic) continue;
+      var shared = other.brand.some(function (b) {
+        var nb = normText(b);
+        return entry.brand.some(function (mine) { var nm = normText(mine); return nm === nb || nm.indexOf(nb) >= 0 || nb.indexOf(nm) >= 0; });
+      });
+      if (shared) continue;   // 같은 브랜드의 다른 라인(류카쿠산/류카쿠산 다이렉트)은 경합 대상이 아니다
+      for (var b = 0; b < other.brand.length; b++) {
+        var norm = normText(other.brand[b]);
+        if (norm.length < 3) continue;
+        for (var l = 0; l < normLines.length; l++) if (normLines[l].indexOf(norm) >= 0) return other.id;
+      }
+    }
+    return '';
   }
   function findCatalog(text, segments) {
     var raw = String(text == null ? '' : text);
-    var foreign = /[\u3040-\u30ff\u4e00-\u9fff]/.test(raw);
-    var hay = normText(raw);
-    var segs = (segments || []).map(function (seg) { return clean(seg); }).filter(function (seg) { return seg && seg.length <= 120; });
-    var asked = sizeInText(raw);
+    if (!raw.trim()) return null;
+    var lines = String(segments && segments.length ? segments.join('\n') : raw)
+      .split(/[\n\r]+/).map(function (s) { return clean(s); }).filter(Boolean);
+    if (!lines.length) lines = [clean(raw)];
+    var normLines = lines.map(normText).filter(Boolean);
+    var sizes = sizesInText(raw);
     var best = null;
     for (var c = 0; c < CATALOG.length; c++) {
       var entry = CATALOG[c];
-      if (entry.size && asked && asked !== entry.size) continue;
-      var keySim = 0;
-      for (var k = 0; k < entry.keys.length; k++) {
-        var key = normText(entry.keys[k]);
-        if (!key) continue;
-        if (hay.indexOf(key) >= 0) { keySim = 1; break; }
-        for (var s = 0; s < segs.length; s++) {
-          var sim = windowSimilarity(normText(segs[s]), key);
-          if (sim > keySim) keySim = sim;
+      if (entry.size && sizes.length && sizes.indexOf(entry.size) < 0) continue;
+      var hit = { score: 0, kind: '' };
+      if (entry.generic) {
+        // 일반명사는 그 낱말 말고는 아무것도 없는 줄일 때만 이름으로 쓴다(`マスク 30枚`).
+        //   `のどぬ〜るマスク`처럼 브랜드가 붙은 줄은 다른 제품이므로 쓰지 않는다(12-03 오탐).
+        for (var b = 0; b < entry.brand.length; b++) {
+          var norm = normText(entry.brand[b]);
+          if (norm.length < 2) continue;
+          for (var l = 0; l < normLines.length; l++) {
+            if (normLines[l].indexOf(norm) < 0) continue;
+            var residue = normLines[l].replace(norm, '').replace(/\d+|枚|매|錠|정|包|포|個|개|本|입|g|ml|kg|%|食/g, '');
+            if (residue.length <= 1) { hit = { score: 0.78, kind: 'generic' }; break; }
+          }
+          if (hit.score) break;
+        }
+      } else {
+        hit = entryBrandHits(entry, lines, normLines);
+        if (hit.score < NAME_THRESHOLD) {
+          var ev = entryEvidence(entry, raw, normLines);
+          if (ev >= EVIDENCE_THRESHOLD) hit = { score: ev, kind: 'evidence' };
         }
       }
-      var clueScore = 0;
-      if (foreign && entry.clues) {
-        for (var cl = 0; cl < entry.clues.length; cl++) {
-          if (entry.clues[cl][0].test(raw)) clueScore += entry.clues[cl][1];
-        }
-        clueScore = Math.min(1, clueScore);
-      }
-      var need = entry.need || 0.72;
-      var clueNeed = entry.clueNeed || 0.65;
-      var score = 0, kind = '';
-      if (keySim >= need) { score = keySim; kind = 'name'; }
-      else if (clueScore >= clueNeed) { score = clueScore; kind = 'clue'; }
-      if (!score) continue;
-      if (entry.size && asked === entry.size) score += 0.05;
-      if (!best || score > best.score) best = { entry: entry, score: score, kind: kind, keySim: keySim, clueScore: clueScore };
+      if (hit.score < EVIDENCE_THRESHOLD) continue;
+      if (brandConflict(entry, normLines)) continue;
+      if (entry.size && sizes.indexOf(entry.size) >= 0) hit.score += 0.03;
+      if (!best || hit.score > best.score) best = { entry: entry, score: hit.score, kind: hit.kind };
+    }
+    if (!best) return null;
+    // 근거가 비슷한 두 상품이 서로 다른 브랜드면 고르지 않는다 — 찍어서 틀리느니 비운다.
+    //   같은 브랜드의 다른 용량(페이타스 10매/50매)은 수량으로 갈리므로 경합 대상이 아니다.
+    var close = CATALOG.filter(function (entry) {
+      if (entry === best.entry) return false;
+      if (entry.brand.some(function (b) {
+        var nb = normText(b);
+        return best.entry.brand.some(function (mine) { var nm = normText(mine); return nm === nb || nm.indexOf(nb) >= 0 || nb.indexOf(nm) >= 0; });
+      })) return false;
+      var norm = normText(entry.orig || entry.name);
+      var n = normText(text);
+      return norm && n.indexOf(norm.slice(0, 4)) >= 0;
+    });
+    for (var i = 0; i < close.length; i++) {
+      var other = close[i];
+      var otherHit = other.generic ? { score: 0 } : entryBrandHits(other, lines, normLines);
+      if (otherHit.score >= NAME_THRESHOLD && Math.abs(otherHit.score - best.score) < TIE_MARGIN) return null;
     }
     return best;
   }
@@ -554,6 +444,18 @@
     }
     return best;
   }
+  // 사진에 인쇄된 `希望小売価格 980円` 같은 값을 사진 속 가격으로 인증한다. 가격표 없는 상품에
+  //   다른 숫자(전화번호·바코드 조각)를 가격으로 쓰지 않으려고 표시를 함께 본다.
+  function photoPrice(text) {
+    var raw = String(text || '');
+    var marked = /(?:希望小売価格|税込|税抜|価格|お買上|合計|¥|￥)\s*([0-9][0-9,]{2,6})\s*(?:円|엔)?/.exec(raw);
+    if (marked) {
+      var markedValue = num(marked[1]);
+      if (markedValue >= 30 && markedValue <= 200000) return { priceJpy: markedValue, from: 'photo', match: marked[0] };
+    }
+    var plan = parseShopPrice(raw);
+    return plan.priceJpy > 0 ? { priceJpy: plan.priceJpy, from: 'photo', match: plan.match } : { priceJpy: 0, from: '', match: '' };
+  }
 
   /**
    * 자유 문장 → 쇼핑 아이템 초안.
@@ -572,8 +474,8 @@
     var result = { name: '', priceJpy: 0, priceFrom: '', store: '', category: '기타', owner: defaultOwner, note: '', source: 'rule', filled: false };
     if (!text) return result;
 
-    // 1) 가격 — 문장 어디에 있든 하나만
-    var price = parseShopPrice(text, rate);
+    // 1) 가격 — 사진(ocr)이면 인쇄된 가격표를 우선하고, 아니면 문장의 엔/원 표기를 읽는다.
+    var price = opts.ocr ? photoPrice(text) : parseShopPrice(text, rate);
     if (price.priceJpy > 0) {
       result.priceJpy = price.priceJpy;
       result.priceFrom = price.from;
@@ -620,7 +522,7 @@
       if (!hasBranch) continue;
       if (result.store && result.store.indexOf(branch) < 0) result.store = clean(result.store + ' ' + branch);
       segments = segments.map(function (seg) {
-        return clean(seg.split(branch).join(' ').replace(/에서\s*$/,'').replace(/점\s*$/,''));
+        return clean(seg.split(branch).join(' ').replace(/에서\s*$/, '').replace(/점\s*$/, ''));
       }).filter(Boolean);
       break;
     }
@@ -632,9 +534,9 @@
       }
     }
 
-    // 5) 상품 사전 — 이름·가격·매장을 모를 때만 채운다(사용자가 적은 값을 덮지 않는다).
-    //    퍼지 매칭이라 `フェビブクsテーラ剤` 같은 오인식도 특징 단서로 잡는다.
-    var match = findCatalog(text, segments);
+    // 5) 상품 사전 — 브랜드가 또렷할 때만 이름·가격·매장을 채운다(사용자가 적은 값을 덮지 않는다).
+    //    v46: 브랜드 근거가 없으면 사전 이름을 쓰지 않는다 — '전혀 다른 제품'의 원인이었다.
+    var match = findCatalog(text, segments.concat(opts.ocr ? [String(input || '')] : []));
     var catalog = match ? match.entry : null;
     if (catalog) {
       if (result.category === '기타') result.category = catalog.category;
@@ -642,6 +544,7 @@
       if (!result.store && catalog.store) result.store = catalog.store;
       result.match = catalog.id;
       result.matchKind = match.kind;
+      result.matchScore = Math.round(match.score * 100) / 100;
       if (catalog.orig) result.orig = catalog.orig;
     }
 
@@ -655,10 +558,9 @@
         .replace(/^(?:구매|사기)\s*/, '')
         .replace(/^(?:에서|에|으로|로|의)\s+/, ''));
     }).filter(Boolean);
-    var usable = opts.ocr ? segments.filter(function (seg) { return !noisy(seg); }) : segments;
+    var usable = opts.ocr ? segments.filter(function (seg) { return !noisy(seg) && !isSpecLine(seg); }) : segments;
     if (catalog && opts.ocr) {
       // 사진에서 사전 상품이 확인되면 이름·가격·매장은 사전이 정본이다.
-      //   남은 줄(용량·효능·규격)은 OCR 잡음이 섞여 메모를 어지럽히므로 넣지 않는다.
       result.name = catalogName(catalog);
     } else if (usable.length) {
       // 점수가 비슷하면 사진 위쪽(먼저 나온) 줄을 상품명으로 본다 — 상표가 보통 맨 위에 있다.
@@ -667,7 +569,7 @@
         if (Math.abs(b2.score - a.score) > 0.5) return b2.score - a.score;
         return a.order - b2.order;
       });
-      result.name = clean(ranked[0].seg, 60);
+      result.name = clean(ranked[0].seg, 80);
       result.note = clean(ranked.slice(1).map(function (entry) { return entry.seg; }).join(' · '), 80);
     }
     // 사전에 걸린 상품인데 사용자가 적은 이름이 한국어가 아니거나 비었으면 `한국어(원어)` 로 채운다.
@@ -675,14 +577,20 @@
     if (catalog && !opts.ocr && (!result.name || !hasKorean(result.name))) result.name = catalogName(catalog);
     if (result.note && noisy(result.note)) result.note = '';
     // 사진에서 읽은 이름이 짧은 라틴 잡음(`Pal`, `LOK`)뿐이면 이름으로 쓰지 않는다.
-    //   일본 상품 라벨은 한자·가나가 있고, 짧은 라틴 조각은 거의 OCR 잡음이다(실측).
-    if (opts.ocr && result.name && !/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]/.test(result.name) && result.name.replace(/\s+/g, '').length <= 4) result.name = catalog ? catalog.name : '';
+    if (opts.ocr && result.name && !/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]/.test(result.name) && result.name.replace(/\s+/g, '').length <= 4) result.name = '';
     // 이름이 비면 사전 이름·매장 이름까지만 채운다. `새 쇼핑 아이템` 같은 껍데기 이름을 넣으면
     //   화면이 "채웠다"고 착각해 빈 값인데도 `AI가 채운 값이에요`를 띄운다(12-03 제보).
-    //   filled 는 화면이 정말 무언가를 뽑았는지 판단하는 값이다.
-    if (!result.name) result.name = catalog ? catalogName(catalog) : (result.store || '');
+    if (!result.name) result.name = catalog ? catalogName(catalog) : '';
     result.filled = !!(result.name || result.priceJpy > 0 || result.store);
     return result;
+  }
+  // 규격·성분 줄(`第2類医薬品`·`60mL`·`SPF50+`·`10枚入`)은 상품명이 아니다.
+  function isSpecLine(seg) {
+    var s = String(seg || '').trim();
+    if (!s) return true;
+    if (/^(?:第\s*[123]\s*類医薬品|医薬品|医薬部外品|化粧品|指定医薬部外品|税込|税抜)$/.test(s)) return true;
+    if (/^(?:\d+\s*(?:枚|錠|包|個|本|ml|mL|g|mg|%|食|人前)\s*(?:入|入り)?|\d+(?:\.\d+)?\s*(?:ml|mL|g|mg|kg)|SPF\d+|PA\+*)$/i.test(s)) return true;
+    return false;
   }
 
   // 화면에 보여줄 한 줄 요약(플로팅 바 미리보기)
@@ -694,16 +602,41 @@
     return parts.join(' · ');
   }
 
+  // 사진에서 읽은 글자 → 검색어. 브랜드 줄 + 수량/용량을 붙여 상품 검색에 쓸 수 있게 만든다.
+  //   예: "アネッサ / パーフェクトUV スキンケアミルク / 60mL" → "アネッサ パーフェクトUV スキンケアミルク 60mL"
+  function suggestQuery(text) {
+    var lines = String(text || '').split(/[\n\r]+/).map(function (s) { return clean(s); })
+      .filter(function (line) { return line && !noisy(line); });
+    var head = lines.filter(function (line) { return nameScore(line) >= 4; }).slice(0, 2).join(' ');
+    if (!head && lines.length) head = lines[0];
+    var spec = (String(text || '').match(/\d+(?:\.\d+)?\s*(?:ml|mL|g|kg|枚|錠|包|個|本|食)/) || [''])[0];
+    var query = clean(head + ' ' + spec, 70);
+    return query.replace(/\s+/g, ' ').trim();
+  }
+  // 상품 바코드(JAN, 45/49로 시작하는 13자리) — 읽혔으면 눌러서 검색할 수 있게 돌려준다.
+  function janCode(text) {
+    var m = String(text || '').replace(/[^0-9]/g, ' ').match(/\b(4[59]\d{11})\b/g);
+    if (!m) return '';
+    for (var i = 0; i < m.length; i++) {
+      var digits = m[i], sum = 0;
+      for (var d = 0; d < 12; d++) sum += Number(digits.charAt(d)) * (d % 2 ? 3 : 1);
+      if ((10 - (sum % 10)) % 10 === Number(digits.charAt(12))) return digits;
+    }
+    return '';
+  }
+
   return {
     CATS: CATS,
     OWNERS: OWNERS,
     STORES: STORES,
     CATALOG: CATALOG,
+    VERSION: SHOP_AI_VERSION,
     parseShopText: parseShopText,
     parseShopPrice: parseShopPrice,
     shopItemLine: shopItemLine,
     noisy: noisy,
-    // 테스트·다른 화면이 같은 규칙을 쓰도록 노출
+    suggestQuery: suggestQuery,
+    janCode: janCode,
     findCatalog: function (text, segments) {
       var hit = findCatalog(text, segments);
       return hit ? { id: hit.entry.id, name: catalogName(hit.entry), priceJpy: hit.entry.priceJpy, store: hit.entry.store, category: hit.entry.category, kind: hit.kind, score: Math.round(hit.score * 100) / 100 } : null;
