@@ -189,6 +189,13 @@
 - **원칙**: ① 하단 탭은 **일정 · 오늘 · 쇼핑 · 정산 · 환율 5개**이고 `#mapPanel`·`setView('map')`·지도 카메라 가드는 그대로 둔다(M21 ① 유지). ② 쇼핑 항목은 **`trips[].shopping[]`** 에 `{id,name,priceJpy,store,category,owner,note,image,done,boughtAt,settleExpense,expenseId,engine,createdAt,updatedAt}` 로 둔다 — `ensureTripFeatures` 한 줄로 기존 공유 payload·3-way 병합(항목 `id` 기준)을 그대로 탄다. **새 Firestore 컬렉션·마이그레이션을 만들지 않는다.** ③ 가격은 **엔화(priceJpy)** 로만 저장하고 원화는 환율 탭이 받아 둔 `exchangeData`(`yenKrwRate()`)로만 환산한다 — 쇼핑 화면에서 환율 API·Places·Geocoding 을 새로 부르지 않는다. ④ **하단 AI 등록 바는 `body` 직속 `position:fixed`** 다 — `.shell` 의 `transform` 안에 두면 fixed 가 페이지와 함께 스크롤돼 플로팅이 되지 않는다. 표시는 `body.shop-view-active`(=`setView('shop')`)로만 켠다. ⑤ **AI 정리**는 ⓐ 기기 안 규칙 엔진 `viago-shop-ai.js`(`parseShopText`, 상품 사전·매장 사전, 네트워크 0건) ⓑ 선택: 사용자가 **이 기기에만** 넣은 Gemini 키(`localStorage journey-note-shop-ai-key`)로 `gemini-2.5-flash` 를 부른다. **키는 저장소·서버에 절대 넣지 않는다**(CI 비밀키 검사). 키가 없거나 실패하면 규칙 결과로 자연히 돌아온다. ⑥ 사진은 기기에서 **360px JPEG(dataURL)** 로 줄여 항목에 담고 서버로 보내지 않는다. 여행 문서 1MiB 를 넘지 않게 사진 합계 상한(`SHOP_PHOTO_BUDGET=520000` 문자(≈520KB))을 두고, 넘으면 사진만 빼고 담는다. ⑦ 구매 완료는 카드 체크 배지(흐림·취소선·`N / M 구매`)로 토글하고, 시트의 **선택 체크(기본 꺼짐)** 를 켠 항목만 `trips[].expenses` 에 `{id:'expense-shop-…',category:'쇼핑',shopItemId}` 로 한 번 기록한다(중복 방지는 `expenseId`). ⑧ 삭제는 **두 번 눌러야** 지운다.
 - **자동**: CI R17(탭 5개)·R26(공유 경로·2열·플로팅 바·키 위치·사진 축소·정산 연동·44px) + `node tests/e2e/shop-tab.mjs` S1~S17(390×844: 탭·헤더·필터·AI 정리·추가·수정·삭제·구매 완료·정산 기록·사진 등록·파서 단위·다른 탭 숨김·Google 0건·POST 0건).
 
+## M27. 쇼핑 사진 — 아이폰에서 '사진 선택 · 촬영'을 눌러도 앨범이 안 열리고 카메라만 열림 (v40)
+
+- **증상**: 아이폰 실기기(VIAGO v39)에서 쇼핑 아이템 등록 시트의 `사진 선택 · 촬영` 과 플로팅 바의 카메라 버튼을 누르면 **카메라만 바로 열리고 사진 앨범을 고를 수 없다**(2026-12-03 재원 님 제보 `IMG_5757`).
+- **원인**: `<input type="file" accept="image/*" capture="environment">` 처럼 `capture` 속성이 있으면 iOS 사파리/PWA 가 **'사진 보관함 / 사진 찍기 / 파일 선택' 액션시트를 건너뛰고 카메라를 즉시 실행**한다. 안드로이드 크롬도 카메라 앱으로 바로 넘긴다.
+- **규칙**: ① 쇼핑 사진 입력(`#shopPhotoInput` — 플로팅 바, `#shopSheetPhotoInput` — 등록/수정 시트)은 **`accept="image/*"` 만 두고 `capture` 를 붙이지 않는다**. `capture` 가 없어야 iOS 가 액션시트를 띄워 **앨범·카메라·파일**을 모두 고를 수 있다. ② 사진 버튼 세 곳(`#shopPhotoBtn`·`#shopPhotoPick`·`#shopPhotoBox`)은 각각 해당 file input 의 `.click()` 으로만 연결하고, 라벨은 `사진 선택 · 촬영` 처럼 앨범과 촬영을 함께 가리킨다(카메라 전용 라벨 금지). ③ 거래내역 캡처(`#captureInput`)처럼 앨범 선택이 기본인 입력에도 `capture` 를 되붙이지 않는다.
+- **자동**: CI R27(두 file input 에 `capture` 속성 없음·`accept=image/*`·세 버튼 배선·라벨) + `node tests/e2e/shop-tab.mjs` S4c~S4e(속성·버튼→input 배선·라벨). 실기기에서는 홈 화면 PWA 캐시를 갱신(SW v40)한 뒤 '사진 선택 · 촬영'을 눌러 액션시트가 뜨는지 확인한다.
+
 ---
 
 ## 배포 절차 8단계 (모두 확인해야 "완료")

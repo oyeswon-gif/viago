@@ -207,5 +207,17 @@ check('R26 쇼핑: 구매 완료 → 정산 기록은 선택(기본 꺼짐)이�
 check('R26 쇼핑: 터치 타겟 44px·시트 44px 닫기',
   /\.shop-filter\{[^}]*min-height:44px/.test(css) && /\.shop-ai-go\{[^}]*min-height:44px/.test(css) && /\.shop-sheet-close\{[^}]*width:44px/.test(css) && /\.shop-chip\{[^}]*min-height:36px/.test(css));
 
+// R27 — 쇼핑 사진 입력에는 capture 를 두지 않는다: iOS 사파리/PWA 는 capture 가 있으면 앨범을 건너뛰고 카메라만 연다 (M27)
+const fileInputTags = html.match(/<input[^>]*type="file"[^>]*>/g) || [];
+const shopPhotoTags = fileInputTags.filter(t => /id="shop(?:Sheet)?PhotoInput"/.test(t));
+check('R27 쇼핑: 사진 file input 두 곳(플로팅 바·시트)에 capture 가 없고 accept=image/* 다',
+  shopPhotoTags.length === 2 && shopPhotoTags.every(t => !/\scapture\s*=/.test(t)) && shopPhotoTags.every(t => /accept="image\/\*"/.test(t)),
+  JSON.stringify(shopPhotoTags.map(t => (t.match(/id="[^"]+"/) || [''])[0])));
+check('R27 쇼핑: 사진 버튼이 각 file input 을 열고 라벨은 선택·촬영을 함께 가리킨다',
+  /#shopPhotoBtn'\)\?\.addEventListener\('click',\(\)=>\$\('#shopPhotoInput'\)\?\.click\(\)\)/.test(html) &&
+  /#shopPhotoPick'\)\?\.addEventListener\('click',\(\)=>\$\('#shopSheetPhotoInput'\)\?\.click\(\)\)/.test(html) &&
+  /#shopPhotoBox'\)\?\.addEventListener\('click',\(\)=>\$\('#shopSheetPhotoInput'\)\?\.click\(\)\)/.test(html) &&
+  /사진 선택 · 촬영/.test(html));
+
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);

@@ -142,6 +142,36 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   rec('S4 하단 바가 내비게이션 위에 떠 있고 사진으로 등록 / AI 정리 문구가 있다', bar.display === 'flex' && bar.position === 'fixed' && bar.bottomGap >= 0 && bar.bottomGap <= 16 && /사진으로 등록/.test(bar.text) && /AI 정리/.test(bar.text), `${bar.display} · ${bar.position} · gap ${bar.bottomGap}px`);
   rec('S4b 사진·AI 정리 버튼이 44px', bar.photoBox[0] >= 44 && bar.photoBox[1] >= 44 && bar.goBox[0] >= 44 && bar.goBox[1] >= 44, `${bar.photoBox.join('×')} / ${bar.goBox.join('×')}`);
 
+  // S4c — 사진 입력: iOS 사파리/PWA 는 capture 가 붙어 있으면 앨범을 건너뛰고 카메라만 연다 (2026-12-03 재원 님 제보)
+  const photoInputs = await page.evaluate(() => {
+    const read = id => {
+      const el = document.querySelector(id);
+      return el ? { id, type: el.type, accept: el.getAttribute('accept') || '', capture: el.getAttribute('capture') } : null;
+    };
+    return {
+      bar: read('#shopPhotoInput'),
+      sheet: read('#shopSheetPhotoInput'),
+      label: document.querySelector('#shopPhotoPick')?.textContent.trim() || '',
+      allFileInputs: [...document.querySelectorAll('input[type="file"]')].map(el => ({ id: el.id, capture: el.getAttribute('capture') }))
+    };
+  });
+  rec('S4c 쇼핑 사진 입력(플로팅 바·시트)에 capture 가 없고 accept=image/* 다',
+    photoInputs.bar && photoInputs.bar.type === 'file' && photoInputs.bar.capture === null && /image\/\*/.test(photoInputs.bar.accept) &&
+    photoInputs.sheet && photoInputs.sheet.type === 'file' && photoInputs.sheet.capture === null && /image\/\*/.test(photoInputs.sheet.accept),
+    JSON.stringify([photoInputs.bar, photoInputs.sheet]));
+  const wiring = await page.evaluate(() => {
+    const hits = [];
+    const hook = (sel, tag) => document.querySelector(sel).addEventListener('click', e => { e.preventDefault(); hits.push(tag); }, true);
+    hook('#shopPhotoInput', 'bar');
+    hook('#shopSheetPhotoInput', 'sheet');
+    document.querySelector('#shopPhotoBtn').click();
+    document.querySelector('#shopPhotoPick').click();
+    document.querySelector('#shopPhotoBox').click();
+    return hits.join(',');
+  });
+  rec('S4d 사진 버튼이 각 file input 을 연다(플로팅 바 · 사진 선택·촬영 · 사진칸)', wiring === 'bar,sheet,sheet', wiring);
+  rec('S4e 버튼 라벨이 앨범·촬영 모두를 가리킨다', /사진 선택 · 촬영/.test(photoInputs.label), photoInputs.label);
+
   // S5 — 텍스트로 AI 정리 → 추가
   await page.locator('#shopAiRun').click();
   await page.waitForTimeout(400);
