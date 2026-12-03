@@ -228,7 +228,7 @@ check('R28 OCR: 일본어·중국어 글자가 보이면 다국어 팩으로 다
 check('R28 쇼핑: 사진에서 글자를 읽을 때는 360px 썸네일이 아니라 1600px 원본을 넘긴다',
   /shopPhotoText\(shopSheetOcr\|\|shopSheetImage/.test(html) && /ocrReadTurns\(source,\{lang:OCR_LANGS_ALL/.test(html) && /shopPhotoText\(ocr\)/.test(html));
 check('R28 사전: フェイタス·ヒサミツ·久光 표기와 1.980엔 가격 표기를 읽는다',
-  /페이타스\|フェイタ\|패이타스\|ヒサミツ\|久光\|feitas/.test(shopAi) && /히사미츠 페이타스 50매/.test(shopAi) && /\[.,\]\\d\{3\}/.test(shopAi));
+  /フェイタスZ5\.0|ヒサミツフェイタス/.test(shopAi) && /히사미츠 페이타스 Z 5\.0 10매/.test(shopAi) && /\[.,\]\\d\{3\}/.test(shopAi));
 check('R28 영수증: 중국어 영수증 신호(合计·小计·发票·找零)와 카테고리 낱말을 인식한다',
   /合\\s\*计/.test(ocrJs) && /小\\s\*计/.test(ocrJs) && /发\\s\*票/.test(ocrJs) && /找\\s\*零/.test(ocrJs) && /药妆/.test(ocrJs));
 
@@ -246,12 +246,36 @@ check('R29 쇼핑: 읽어 낸 값이 하나도 없으면 성공 문구 대신 �
   /if\(!filled\)\{[^]{0,400}return;/.test(html));
 
 check('R29 쇼핑: 규칙 파서는 껍데기 이름(`새 쇼핑 아이템`)을 채우지 않고 filled 로 알린다',
-  /result\.filled = !!/.test(shopAi) && /if \(!result\.name\) result\.name = catalog \? catalog\.name : \(result\.store \|\| ''\)/.test(shopAi));
+  /result\.filled = !!/.test(shopAi) && /if \(!result\.name\) result\.name = catalog \? catalogName\(catalog\) : \(result\.store \|\| ''\)/.test(shopAi));
 check('R29 쇼핑: 플로팅 바도 빈 결과를 정직하게 알린다',
   /shopDraft=\{\.\.\.shopDraft,empty:true\}/.test(html) && /사진에서 글자를 찾지 못했어요':'사진에서 정리하는 중…'/.test(html));
 check('R29 Gemini: 폐기된 2.5-flash 대신 3.8-flash + 3.5-flash-lite 폴백, 3 계열에서 폐기된 temperature 를 보내지 않는다',
   /SHOP_GEMINI_MODEL='gemini-3\.8-flash'/.test(html) && /SHOP_GEMINI_FALLBACK='gemini-3\.5-flash-lite'/.test(html) &&
   /shopGeminiRequest\(SHOP_GEMINI_FALLBACK,key,parts\)/.test(html) && !/temperature:/.test(html) && !/SHOP_GEMINI_MODEL='gemini-2\.5/.test(html));
+
+// R30 — 사진 상품명 `한국어(원어)` 표기 + 퍼지(오인식) 사전 매칭 + 무료 번역 폴백 (M30, 12-03 재원 님 요청)
+check('R30 사전: 모든 항목이 `한국어(원어)` 로 표기된다(catalogName)',
+  /function catalogName\(entry\)/.test(shopAi) && /entry\.orig \? entry\.name \+ '\(' \+ entry\.orig \+ '\)'/.test(shopAi) &&
+  /result\.name = catalogName\(catalog\)/.test(shopAi));
+check('R30 사전: 페이타스 50매(3,300)와 Z 5.0 10매(980)를 수량(size)으로 구분한다',
+  /id: 'feitas-z5'/.test(shopAi) && /priceJpy: 980/.test(shopAi) && /size: 10/.test(shopAi) &&
+  /id: 'feitas-50'/.test(shopAi) && /priceJpy: 3300/.test(shopAi) && /size: 50/.test(shopAi));
+check('R30 퍼지: 편집거리·창 유사도·특징 단서(clues)로 오인식을 잡는다',
+  /function editDistance/.test(shopAi) && /function windowSimilarity/.test(shopAi) && /clues: \[/.test(shopAi) &&
+  /フェ\[\\u30a1-\\u30f6\]\{0,3\}\[スズs\]/.test(shopAi) && /\/テーラ\|テープ\|貼る\|剤\//.test(shopAi));
+check('R30 퍼지: 사진에 다른 수량이 찍혀 있으면 그 사전 항목을 고르지 않는다',
+  /function sizeInText/.test(shopAi) && /if \(entry\.size && asked && asked !== entry\.size\) continue/.test(shopAi));
+check('R30 번역: 키 없이 CORS 가 열린 무료 엔드포인트를 차례로 시도하고 실패하면 원어를 남긴다',
+  /journey-note-shop-tr-ko/.test(html) && /clients5\.google\.com\/translate_a\/t\?client=dict-chrome-ex/.test(html) &&
+  /translate\.googleapis\.com\/translate_a\/single\?client=gtx/.test(html) && /api\.mymemory\.translated\.net\/get/.test(html) &&
+  /async function shopLocalizeName/.test(html) && /if\(!ko\)return out/.test(html) &&
+  /navigator\.onLine===false/.test(html) && /return `\$\{word\}\(\$\{original\}\)`/.test(html));
+check('R30 Gemini: 프롬프트·스키마가 `한국어(원어)` 와 일본 현지 평균가 추정을 요구한다',
+  /반드시 `한국어\(원어\)` 형식/.test(html) && /나고야 드럭스토어·편의점·기념품점의 평균 판매가로 추정/.test(html) &&
+  /히사미츠 페이타스 Z 5\.0 10매\(フェイタスZ 5\.0 10枚\)/.test(html) && /일본 현지 예상 가격\(엔, 세금 포함\)/.test(html));
+check('R30 화면: 번역·사전 예상가·회전·Gemini 를 섞지 않고 채운 경로를 말한다',
+  /function shopFillStatus/.test(html) && /무료 번역으로 이름을, 사전에서 예상 가격을 채웠어요/.test(html) &&
+  /shopSetStatus\(shopFillStatus\(out,read\)\)/.test(html));
 
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);
