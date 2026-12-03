@@ -200,8 +200,9 @@ check('R26 쇼핑: 하단 플로팅 AI 등록 바(사진으로 등록 / AI 정�
 check('R26 쇼핑: AI 정리는 기기 안 규칙 파일 + 선택적 Gemini(키는 localStorage 에만)',
   /viago-shop-ai\.js/.test(sw) && /parseShopText/.test(shopAi) && /shopGemini\(/.test(html) &&
   /const SHOP_AI_KEY='journey-note-shop-ai-key'/.test(html) && /localStorage\.setItem\(SHOP_AI_KEY/.test(html) && !/AIza/.test(shopAi));
-check('R26 쇼핑: 사진은 기기에서 두 벌(목록 썸네일 360px · 글자 읽기 1600px)로 줄이고 서버로 보내지 않는다 — Firestore 용량 상한',
-  /function shopPhotoSources/.test(html) && /SHOP_THUMB_EDGE=360,SHOP_OCR_EDGE=1600/.test(html) && /shopResize\(source,SHOP_THUMB_EDGE,0\.62\)/.test(html) && /shopResize\(source,SHOP_OCR_EDGE,0\.92\)/.test(html) && /SHOP_PHOTO_BUDGET=520000/.test(html) && /shopImageChars\(\)/.test(html));
+check('R26 쇼핑: 사진은 기기에서 두 벌(목록 썸네일 360px · 글자 읽기 원본 또는 1600px)로 만들고 서버로 보내지 않는다 — Firestore 용량 상한',
+  /function shopPhotoSources/.test(html) && /SHOP_THUMB_EDGE=360,SHOP_OCR_EDGE=1600/.test(html) && /shopResize\(source,SHOP_THUMB_EDGE,0\.62\)/.test(html) &&
+  /long<=SHOP_OCR_EDGE\?Promise\.resolve\(source\):shopResize\(source,SHOP_OCR_EDGE,0\.95\)/.test(html) && /SHOP_PHOTO_BUDGET=520000/.test(html) && /shopImageChars\(\)/.test(html));
 check('R26 쇼핑: 구매 완료 → 정산 기록은 선택(기본 꺼짐)이고 지출 구조에 shopItemId 만 붙인다',
   /id="shopSettle"/.test(html) && /settleExpense:!!seed\.settleExpense/.test(html) && /expense-shop-/.test(html) && /category:'쇼핑',createdAt:new Date\(\)\.toISOString\(\),shopItemId:item\.id/.test(html));
 check('R26 쇼핑: 터치 타겟 44px·시트 44px 닫기',
