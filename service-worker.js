@@ -15,7 +15,7 @@
 // 4) 새 워커는 skipWaiting + clients.claim 으로 바로 활성화된다. 화면(index.html)은
 //    controllerchange 를 받으면 새 코드로 갈아 끼우고, 입력 중이면 안내 막대(새로고침)를 띄운다.
 //    화면이 보내는 { type: 'SKIP_WAITING' } 메시지도 같은 동작을 한다(대기 중인 워커용).
-const VERSION = 'v35';   // 2026-11-16 v34: iOS 시작 화면(홈 화면에서 앱을 누를 때) 7종을 새 지구본·VIAGO 그림으로 되살림
+const VERSION = 'v37';   // 2026-12-03 v36: 쇼핑 리스트 탭(시안 B — 매거진 2열 + 하단 AI 등록 바) 추가
 const SHELL = `viago-shell-${VERSION}`;
 // 같은 출처(oyeswon-gif.github.io)의 다른 앱(/ring 등) 캐시는 건드리지 않는다.
 const OUR_PREFIX = 'viago-';
@@ -28,6 +28,7 @@ const SHELL_FILES = [
   './viago-auth-client.js',   // 이전 빌드의 인증·초대 클라이언트
   './viago-auth-firebase.js', // 앱 저장 경로 어댑터
   './viago-expense-ocr.js',   // 거래내역 캡처·영수증 글자 파서(v32) — OCR 자체는 필요할 때만 CDN 에서 받는다
+  './viago-shop-ai.js',       // 쇼핑 리스트 AI 정리 규칙 엔진·상품 사전(v36) — 기기 안에서만 돈다
   './viago-sync-v3.js',       // (구) 인증 없는 저장 구현 — 앱이 더 이상 부르지 않지만 남겨 둔다
   './manifest.webmanifest',
   './app-icon-32.png',

@@ -114,10 +114,10 @@ check('R16 시트: iOS 토큰(헤어라인·시스템 블루·44px)', /\.trip-sh
 check('R16 시트: 목록 이름에서 이모지를 걷고 저장 값은 건드리지 않는다', /const tripLabel=/.test(html) && /esc\(label\)/.test(html));
 
 
-// R17 — 정산·가계부 탭: 하단 탭은 4개(지도 버튼 제거), 지도 패널·setView 는 그대로, 지출은 trips[].expenses (M21)
+// R17 — 정산·가계부 탭: 하단 탭은 5개(지도 버튼 제거·쇼핑 추가), 지도 패널·setView 는 그대로, 지출은 trips[].expenses (M21·M26)
 const nav = section(html, '<nav class="mobile-nav"', '</nav>');
-check('R17 탭: 하단 탭 4개에 정산이 있고 지도 버튼은 없다', (nav.match(/data-view="/g) || []).length === 4 && /data-view="expenses"/.test(nav) && !/data-view="map"/.test(nav));
-check('R17 탭: 지도 패널과 setView(map) 진입이 살아 있다', /id="mapPanel"/.test(html) && /setView\('map'\)/.test(html) && /itineraryPanel'\)\.classList\.toggle\('map-hidden',map\|\|today\|\|exchange\|\|expenses\)/.test(html));
+check('R17 탭: 하단 탭 5개(일정·오늘·쇼핑·정산·환율)에 지도 버튼은 없다', (nav.match(/data-view="/g) || []).length === 5 && /data-view="shop"/.test(nav) && /data-view="expenses"/.test(nav) && !/data-view="map"/.test(nav));
+check('R17 탭: 지도 패널과 setView(map) 진입이 살아 있다', /id="mapPanel"/.test(html) && /setView\('map'\)/.test(html) && /itineraryPanel'\)\.classList\.toggle\('map-hidden',map\|\|today\|\|exchange\|\|expenses\|\|shop\)/.test(html));
 const expenseFeatures = section(html, 'function ensureTripFeatures', 'trips.forEach(t=>ensureTripFeatures(t))');
 check('R17 정산: 지출은 trips[].expenses 로 동기화 경로에 실린다', /t\.expenses=Array\.isArray\(t\.expenses\)\?t\.expenses:\[\]/.test(ensureFeatures) && /amountJpy/.test(html) && /function renderExpenses\(/.test(html));
 check('R17 가계부: 원화는 환율 탭 값만 쓰고 새 API 를 부르지 않는다', /function yenKrwRate\(\)\{const rate=exchangeValue\(1,'JPY','KRW'\)/.test(html) && !/expenses[\s\S]{0,2000}?fetch\(/.test(section(html, 'const EXPENSE_CATS', 'const tabViews=')));
@@ -181,6 +181,31 @@ check('R23 파서: 같은 줄에 금액과 잔액이 있어도 부호 있는 금
   /function pickTransactionMoney/.test(ocr) && /pickTransactionMoney\(rightMoney\)/.test(ocr));
 check('R23 파서: 상호가 윗줄에 따로 잡혀도 그 상호로 거래를 만든다',
   /if \(pendingTitle\) \{ record\(pendingTitle, pick, time, false\); return; \}/.test(ocr));
+
+// R26 — 쇼핑 리스트(v36): 2열 그리드·AI 등록 바·공유 저장 경로·키는 저장소에 없다 (M26)
+const shopPanelHtml = section(html, '<article class="panel shop-panel"', '</article>');
+const shopAi = exists('viago-shop-ai.js') ? read('viago-shop-ai.js') : '';
+check('R26 쇼핑: 하단 탭 다섯째에 쇼핑이 있고 setView(shop) 로 연다',
+  /data-view="shop"/.test(nav) && /,shop=v==='shop'/.test(html) && /shop:\$\('#shopPanel'\)/.test(html) && /if\(shop\)\{renderShop\(\);loadExchange\(\)\}/.test(html));
+check('R26 쇼핑: 항목은 trips[].shopping[] 로 기존 공유 저장·3-way 병합을 탄다(새 컬렉션 없음)',
+  /t\.shopping=Array\.isArray\(t\.shopping\)\?t\.shopping:\[\]/.test(html) && /const shopItems=\(\)=>\{if\(!Array\.isArray\(activeTrip\.shopping\)\)activeTrip\.shopping=\[\]/.test(html) && !/collectionGroup|viagoShopping|firestore\.googleapis\.com\/v1\/projects\/[^`']*shopping/.test(html));
+check('R26 쇼핑: 시안 B 구성 — 세리프 제목·2열 그리드·필터·총액/구매 카운트',
+  /<h2 class="shop-title">쇼핑 리스트<\/h2>/.test(shopPanelHtml) && /id="shopTotalJpy"/.test(shopPanelHtml) && /id="shopCount"/.test(shopPanelHtml) && /id="shopFilters"/.test(shopPanelHtml) && /id="shopGrid"/.test(shopPanelHtml) &&
+  /\.shop-grid\{[^}]*grid-template-columns:1fr 1fr/.test(css) && /\.shop-title\{[^}]*serif/.test(css));
+check('R26 쇼핑: 구매 완료 체크 배지·흐림 처리·원화는 환율 탭 값으로만',
+  /class="shop-check/.test(html) && /\.shop-card\.done \.shop-thumb img\{[^}]*grayscale/.test(css) && /expenseKrw\(price\)/.test(html) && /function yenKrwRate\(\)/.test(html));
+check('R26 쇼핑: 하단 플로팅 AI 등록 바(사진으로 등록 / AI 정리)가 body 직속 fixed 다',
+  /id="shopAiBar"/.test(html) && /body\.shop-view-active \.shop-ai-bar\{display:flex\}/.test(css) && /\.shop-ai-bar\{position:fixed/.test(css) && /사진으로 등록/.test(html) && /AI 정리/.test(html) &&
+  !/shop-ai-bar[\s\S]{0,80}<\/article>/.test(shopPanelHtml));
+check('R26 쇼핑: AI 정리는 기기 안 규칙 파일 + 선택적 Gemini(키는 localStorage 에만)',
+  /viago-shop-ai\.js/.test(sw) && /parseShopText/.test(shopAi) && /shopGemini\(/.test(html) &&
+  /const SHOP_AI_KEY='journey-note-shop-ai-key'/.test(html) && /localStorage\.setItem\(SHOP_AI_KEY/.test(html) && !/AIza/.test(shopAi));
+check('R26 쇼핑: 사진은 기기에서 줄이고(360px) 서버로 보내지 않는다 — Firestore 용량 상한',
+  /function shopFileToDataUrl/.test(html) && /shopResize\(String\(reader\.result\|\|''\),360/.test(html) && /SHOP_PHOTO_BUDGET=700000/.test(html) && /shopImageChars\(\)/.test(html));
+check('R26 쇼핑: 구매 완료 → 정산 기록은 선택(기본 꺼짐)이고 지출 구조에 shopItemId 만 붙인다',
+  /id="shopSettle"/.test(html) && /settleExpense:!!seed\.settleExpense/.test(html) && /expense-shop-/.test(html) && /category:'쇼핑',createdAt:new Date\(\)\.toISOString\(\),shopItemId:item\.id/.test(html));
+check('R26 쇼핑: 터치 타겟 44px·시트 44px 닫기',
+  /\.shop-filter\{[^}]*min-height:44px/.test(css) && /\.shop-ai-go\{[^}]*min-height:44px/.test(css) && /\.shop-sheet-close\{[^}]*width:44px/.test(css) && /\.shop-chip\{[^}]*min-height:36px/.test(css));
 
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);

@@ -23,6 +23,7 @@
 | 플랜 B·전날 브리핑 | `tests/e2e/planb-brief.mjs` | 플랜 B 저장·펼침·하위 호환, 브리핑 3요소, 시트가 지도 44%를 밀거나 외부 API를 부르는 문제 (M11·M17) |
 | 플랜 B 경로 | `tests/e2e/planb-route.mjs` | 플랜 B 장소 저장·경로(origin/destination)·‘다음 일정’ 링크, 탭이 카드로 새는 문제, 일반 일정 경로 회귀 (M17·M25) |
 | 가계부 탭 | `tests/e2e/expenses-tab.mjs` | 하단 탭에서 지도가 사라진 뒤 지도 진입이 끊기거나, 총 지출·누적 그래프·캡처 OCR 파싱·확인 시트가 어긋나는 문제, 충전 행 체크가 막히거나 지출 줄이 빠지는 문제 (M21·M22·M24) |
+| 쇼핑 리스트 탭 | `tests/e2e/shop-tab.mjs` | 2열 그리드·AI 등록 바가 사라지거나, 항목이 공유 저장 밖에서 놀거나, 사진이 서버로 나가거나, 구매 완료·정산 연동이 어긋나는 문제 (M26) |
 
 ---
 
@@ -153,7 +154,7 @@
 ## M21. 가계부 탭 — 지도 탭을 빼면서 지도 진입이 끊기거나 지출 계산이 어긋남 (CI)
 
 - **증상**: 하단 탭에서 `지도`를 빼고 `정산`을 넣은 뒤, 일정 탭의 `전체 동선`·`후보 지도 보기`·맛집 위치가 지도 화면으로 넘어가지 못하거나, 지출 합계·원화 환산이 화면마다 다르다.
-- **규칙**: ① 하단 탭은 `일정 | 오늘 | 정산 | 환율` 4개이고 **`지도` 탭 버튼만** 없앤다 — `#mapPanel` DOM·`setView('map')`·`.map-view` 클래스·지도 카메라 가드는 그대로 둔다. ② 지출은 **엔화(`amountJpy`)로만 저장**하고 `trips[].expenses[] = {id, title, amountJpy, category, createdAt}` 로 기존 v3 공유 저장·3-way 병합을 그대로 탄다(`ensureTripFeatures` 한 줄). ③ 원화는 **환율 탭이 받아 둔 `exchangeData`** 로만 환산한다 — 가계부 화면에서 환율 API·Places·Geocoding 을 새로 부르지 않는다(미조회 시에만 표시용 기본값 8.37원). ④ 입력·삭제·범례 버튼은 44px 이상, 입력 중에는 재렌더하지 않는다(칸이 비거나 포커스가 튀지 않게).
+- **규칙**: ① 하단 탭에서 **`지도` 탭 버튼만** 없앤다(v36 부터는 `일정 | 오늘 | 쇼핑 | 정산 | 환율` 5개 — M26) — `#mapPanel` DOM·`setView('map')`·`.map-view` 클래스·지도 카메라 가드는 그대로 둔다. ② 지출은 **엔화(`amountJpy`)로만 저장**하고 `trips[].expenses[] = {id, title, amountJpy, category, createdAt}` 로 기존 v3 공유 저장·3-way 병합을 그대로 탄다(`ensureTripFeatures` 한 줄). ③ 원화는 **환율 탭이 받아 둔 `exchangeData`** 로만 환산한다 — 가계부 화면에서 환율 API·Places·Geocoding 을 새로 부르지 않는다(미조회 시에만 표시용 기본값 8.37원). ④ 입력·삭제·범례 버튼은 44px 이상, 입력 중에는 재렌더하지 않는다(칸이 비거나 포커스가 튀지 않게).
 - **자동**: CI R17 + `node tests/e2e/expenses-tab.mjs`(390×844: 탭 4개·지도 DOM 보존·총 지출·원화 환산·그래프·추가·삭제·44px·`전체 동선` 지도 진입/복귀).
 
 ## M22. 가계부 v2 — 사람별 구분이 되살아나거나 누적 그래프·캡처 OCR 이 어긋남 (CI)
@@ -182,13 +183,18 @@
 - **원인**: 플랜 B 가 장소가 아니라 **메모 문자열**(`place.planB: string`)뿐이었다 — 좌표도 장소명(구조)도 없어 `gmapsRoute()` 에 넘길 도착지가 없었고, `.place-planb` 에는 클릭 핸들러가 없어 이벤트가 상위 `.place` 로 버블됐다.
 - **규칙**: ① 플랜 B 는 **메모(`planB`) + 장소(`planBPlace{name,address,lat,lng,placeId}`)** 두 필드다. 장소는 편집 화면의 `플랜 B 장소` 자동완성(`#editPlanBPlace`)으로 고르고, 검색 없이 이름만 적어도 `{name, source:'typed'}` 로 저장한다. **필드가 없던 기존 일정은 손대지 않는다**(마이그레이션 없음, `planB` 메모만 있으면 배지·브리핑은 그대로). ② 카드 아래 플랜 B 블록(`[data-planb-select]`)을 누르면 `selectPlanB(i)` 가 **이전 일정 → 플랜 B 장소** 를 인라인 미리보기로 선택한다 — `#mapHeading='플랜 B 경로 미리보기'`, 지도 핀 라벨은 이전 일정 번호와 `B`, `#quickRouteBtn` 은 `maps/dir?origin=이전일정&destination=플랜B`. 하루 첫 일정이면 출발지 없이 `gmapsPlace()`(장소 검색)를 연다. ③ 블록 클릭은 `stopPropagation` 으로 카드 탭으로 새지 않게 하고, 같은 블록을 다시 누르면 미리보기를 접는다(`resetInlineRoute` 가 `planb-selected` 까지 지운다). ④ `gmapsRoute(from,to)` 의 `googlePoint(x)` 는 **객체(장소)와 이름 문자열 둘 다** 받는다. ⑤ 플랜 B 가 다음 일정을 가지고 있으면 블록 안 `다음 일정 →` 링크가 **플랜 B → 다음 일정** 경로를 연다. ⑥ 메모만 있고 장소가 없으면 누를 때 편집창을 열어 장소를 고르게 하고, 블록에는 `장소 지정` 으로 표시한다(없는 장소로 길찾기를 만들지 않는다). ⑦ 지도 핀이 보이도록 좌표를 함께 저장한다(자동완성 선택 시 `selectionFields()` 그대로).
 - **자동**: `node tests/e2e/planb-route.mjs` R1~R15(장소 저장·origin/destination·플랜 A 회귀·다음 일정 링크·접기·좌표 핀·메모만 플랜 B·동기화 병합) + `tests/e2e/planb-brief.mjs` P1~P24(하위 호환·배지·브리핑).
+## M26. 쇼핑 리스트 — 2열 그리드·AI 등록 바가 옛 코드로 돌아가거나, 사진이 저장소·서버로 새거나, 탭이 4개로 되돌아감 (v36)
+
+- **증상**: 쇼핑 탭이 사라지거나(하단 탭 4개), 담은 항목이 다른 기기에 안 보이고, '사진으로 등록'을 눌러도 하단 바가 뜨지 않거나, AI 정리 키가 코드에 섞여 공개 저장소로 나간다.
+- **원칙**: ① 하단 탭은 **일정 · 오늘 · 쇼핑 · 정산 · 환율 5개**이고 `#mapPanel`·`setView('map')`·지도 카메라 가드는 그대로 둔다(M21 ① 유지). ② 쇼핑 항목은 **`trips[].shopping[]`** 에 `{id,name,priceJpy,store,category,owner,note,image,done,boughtAt,settleExpense,expenseId,engine,createdAt,updatedAt}` 로 둔다 — `ensureTripFeatures` 한 줄로 기존 공유 payload·3-way 병합(항목 `id` 기준)을 그대로 탄다. **새 Firestore 컬렉션·마이그레이션을 만들지 않는다.** ③ 가격은 **엔화(priceJpy)** 로만 저장하고 원화는 환율 탭이 받아 둔 `exchangeData`(`yenKrwRate()`)로만 환산한다 — 쇼핑 화면에서 환율 API·Places·Geocoding 을 새로 부르지 않는다. ④ **하단 AI 등록 바는 `body` 직속 `position:fixed`** 다 — `.shell` 의 `transform` 안에 두면 fixed 가 페이지와 함께 스크롤돼 플로팅이 되지 않는다. 표시는 `body.shop-view-active`(=`setView('shop')`)로만 켠다. ⑤ **AI 정리**는 ⓐ 기기 안 규칙 엔진 `viago-shop-ai.js`(`parseShopText`, 상품 사전·매장 사전, 네트워크 0건) ⓑ 선택: 사용자가 **이 기기에만** 넣은 Gemini 키(`localStorage journey-note-shop-ai-key`)로 `gemini-2.5-flash` 를 부른다. **키는 저장소·서버에 절대 넣지 않는다**(CI 비밀키 검사). 키가 없거나 실패하면 규칙 결과로 자연히 돌아온다. ⑥ 사진은 기기에서 **360px JPEG(dataURL)** 로 줄여 항목에 담고 서버로 보내지 않는다. 여행 문서 1MiB 를 넘지 않게 사진 합계 상한(`SHOP_PHOTO_BUDGET=700000` 문자)을 두고, 넘으면 사진만 빼고 담는다. ⑦ 구매 완료는 카드 체크 배지(흐림·취소선·`N / M 구매`)로 토글하고, 시트의 **선택 체크(기본 꺼짐)** 를 켠 항목만 `trips[].expenses` 에 `{id:'expense-shop-…',category:'쇼핑',shopItemId}` 로 한 번 기록한다(중복 방지는 `expenseId`). ⑧ 삭제는 **두 번 눌러야** 지운다.
+- **자동**: CI R17(탭 5개)·R26(공유 경로·2열·플로팅 바·키 위치·사진 축소·정산 연동·44px) + `node tests/e2e/shop-tab.mjs` S1~S17(390×844: 탭·헤더·필터·AI 정리·추가·수정·삭제·구매 완료·정산 기록·사진 등록·파서 단위·다른 탭 숨김·Google 0건·POST 0건).
 
 ---
 
 ## 배포 절차 8단계 (모두 확인해야 "완료")
 
 1. `node tools/ci/run.mjs` 통과 (문법·껍데기·비밀키·불변식).
-2. 로컬 브라우저 검사: 390×844 · 1280×900에서 일정·이동 pill·인라인 미리보기·지도 카메라 유지 + `node tests/e2e/planb-brief.mjs`(플랜 B·전날 브리핑) + `node tests/e2e/planb-route.mjs`(플랜 B 경로) + `node tests/e2e/expenses-tab.mjs`(가계부 v2·캡처 OCR) + `node tests/e2e/map-default.mjs`(하루 지도 기본값).
+2. 로컬 브라우저 검사: 390×844 · 1280×900에서 일정·이동 pill·인라인 미리보기·지도 카메라 유지 + `node tests/e2e/planb-brief.mjs`(플랜 B·전날 브리핑) + `node tests/e2e/planb-route.mjs`(플랜 B 경로) + `node tests/e2e/expenses-tab.mjs`(가계부 v2·캡처 OCR) + `node tests/e2e/map-default.mjs`(하루 지도 기본값) + `node tests/e2e/shop-tab.mjs`(쇼핑 리스트·AI 등록).
 3. 오프라인 검사: 온라인 1회 → `setOffline(true)` 재실행에서 일정·예약 메모가 그대로, 안내 문구 표시.
 4. SW `VERSION`과 `index.html`의 `?v=`를 함께 올리고 `node tools/ci/stamp.mjs --bump`로 지문 갱신. 시작 화면 그림을 다시 그렸으면 `node tools/gen-splash.mjs` 를 먼저 돌린다(그림 지문까지 다시 기록된다).
 5. `git push origin main`.

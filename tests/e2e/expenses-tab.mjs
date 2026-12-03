@@ -1,6 +1,6 @@
 // tests/e2e/expenses-tab.mjs — 가계부 탭 (v33) 검증
 // 실행: node tests/e2e/expenses-tab.mjs   (로컬 서버 + Playwright, OCR 만 CDN 사용)
-// 확인: ① 하단 탭 일정·오늘·정산·환율(지도 버튼 제거, #mapPanel·setView('map') 유지)
+// 확인: ① 하단 탭 일정·오늘·쇼핑·정산·환율(지도 버튼 제거, #mapPanel·setView('map') 유지)
 //       ② 헤더 '가계부'·여행 기간·환율 배지 ③ 총 지출·건수·충전 제외·잔액 한 줄
 //       ④ 사람별 비율·1/2 정산·결제자 표시가 없다 ⑤ 카테고리 누적/일별 SVG 와 토글·범례 강조
 //       ⑥ 최근 지출 접기/펼치기·삭제 ⑦ 빠른 입력(실시간 원화) ⑧ 캡처 파서 단위 테스트
@@ -116,7 +116,7 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
     mapPanel: !!document.querySelector('#mapPanel'),
     mapView: typeof setView === 'function'
   }));
-  rec('E1 하단 탭이 일정·오늘·정산·환율 4개다', tabs.labels.join('|') === '일정|오늘|정산|환율' && !tabs.views.includes('map'), tabs.labels.join('|'));
+  rec('E1 하단 탭이 일정·오늘·쇼핑·정산·환율 5개다', tabs.labels.join('|') === '일정|오늘|쇼핑|정산|환율' && !tabs.views.includes('map'), tabs.labels.join('|'));
   rec('E1b 지도 버튼은 없어도 #mapPanel 과 setView 는 남아 있다', tabs.mapPanel && tabs.mapView, JSON.stringify(tabs));
 
   // E2 — 가계부 탭 열기: 제목·기간·환율
