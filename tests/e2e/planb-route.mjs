@@ -223,6 +223,22 @@ const routeOf = url => { try { return new URL(url) } catch { return null } };
   rec('R11 페이지 오류 없음', errors.length === 0, errors.slice(0, 3).join(' | '));
   rec('R12 Google Places·Geocoding 호출 0건(경로 URL 만 생성)', state.googleService.length === 0, `${state.googleService.length}건`);
 
+  // R15 동기화(3-way 병합) — 플랜 B 메모와 장소가 겹치지 않으면 함께 남는다
+  const merged = await page.evaluate(() => {
+    const clone = o => JSON.parse(JSON.stringify(o));
+    const trips = JSON.parse(localStorage.getItem('journey-note-trips'));
+    const base = { trips: clone(trips) };
+    const local = clone(base);
+    local.trips[0].days[0].places[1].planB = '현지에서 고른 메모';
+    const remote = clone(base);
+    remote.trips[0].days[0].places[1].planBPlace = { name: '오아시스21', lat: 35.1689, lng: 136.9066, source: 'saved' };
+    remote.trips[0].days[1].places[1].planB = '주희가 넣은 플랜 B';
+    const out = mergeJourney(base, local, remote, false);
+    const p = out.payload.trips[0].days[0].places[1];
+    return { conflicts: out.conflicts.length, note: p.planB || '', place: (p.planBPlace || {}).name || '', remoteNote: out.payload.trips[0].days[1].places[1].planB || '' };
+  });
+  rec('R15 동기화에서 플랜 B 메모와 장소가 함께 살아남는다', merged.conflicts === 0 && merged.note === '현지에서 고른 메모' && merged.place === '오아시스21' && merged.remoteNote === '주희가 넣은 플랜 B', JSON.stringify(merged));
+
   const passed = results.filter(r => r.ok).length;
   console.log(`\n== 플랜 B 경로 자동 입력: ${passed}/${results.length} 통과 ==`);
   fs.writeFileSync(path.join(SHOTS, 'planb-route-last-run.json'), JSON.stringify({ at: new Date().toISOString(), passed, total: results.length, results }, null, 1));
