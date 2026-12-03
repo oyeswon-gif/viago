@@ -365,11 +365,11 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
   // E14k — 중국어 영수증(간체): 小计/合计/增值税/找零 신호와 ￥ 금액을 읽어 1건으로 만든다
   const cnReceipt = await page.evaluate(() => {
     const api = window.ViagoExpenseCapture;
-    const text = ['屈臣氏 药妆店', '上海市南京路100号', 'TEL 021-1234-5678', '2025年12月10日 14:32', '面膜 ￥89', '洗面奶 ￥45', '小计 ￥134', '增值税 10% ￥12', '合计 ￥146', '现金 ￥200', '找零 ￥54'].join('\n');
+    const text = ['屈臣氏 釣枚店', '上海市南京路100号', 'TEL 021-1234-5678', '2025年12月10日 14:32', '面膜 ￥89', '洗面奶 ￥45', '小计 ￥134', '增值税 10% ￥12', '合计 ￥146', '现金 ￥200', '找零 ￥54'].join('\n');
     const parsed = api.parseCaptureText(text, { trip: { start: '2026-12-10' }, rate: 8.36 });
     return { kind: parsed.kind, count: parsed.count, row: parsed.items[0] ? { title: parsed.items[0].title, amount: parsed.items[0].amountJpy, category: parsed.items[0].category, date: parsed.items[0].date } : null };
   });
-  rec('E14k 중국어 영수증도 합계 1건·날짜·카테고리로 읽는다', cnReceipt.kind === 'receipt' && cnReceipt.count === 1 && cnReceipt.row.amount === 146 && cnReceipt.row.date === '2025-12-10' && cnReceipt.row.category === '쇼핑', JSON.stringify(cnReceipt));
+  rec('E14k 중국어 영수증도 합계 1건·날짜·카테고리·상호로 읽는다(OCR 이 药을 釣으로 잘못 읽어도 상호를 버리지 않는다)', cnReceipt.kind === 'receipt' && cnReceipt.count === 1 && cnReceipt.row.amount === 146 && cnReceipt.row.date === '2025-12-10' && cnReceipt.row.category === '쇼핑' && /屈臣氏/.test(cnReceipt.row.title), JSON.stringify(cnReceipt));
 
   // E14h — 실제 OCR 단어 좌표(IMG_5312)로 행·열 짝짓기를 고정 검증(OCR 없이 결정적으로)
   const wordsFixture = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/ocr-img5312-words.json'), 'utf8'));
