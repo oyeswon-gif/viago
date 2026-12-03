@@ -297,8 +297,17 @@ button:active:not([disabled]),.date-tab:active,.nav-item:active,.trip-option:act
 .place-planb-btn{position:relative;display:inline-flex;align-items:center;gap:3px;margin:0;padding:5px 8px;border:0;border-radius:7px;background:#fff3df;color:#ad5a00;font-size:11px;font-weight:750;line-height:1.1}
 .place-planb-btn::after{content:"";position:absolute;inset:-12px -6px;border-radius:10px}
 .place-planb-btn[aria-expanded="true"]{background:#ffe7c2;color:#8c4400}
-.place-planb{display:none;margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff8ec;color:#6b4a19;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.place-planb{display:none;margin:6px 0 0;padding:8px 10px;border-radius:10px;background:#fff8ec;color:#6b4a19;font-size:12px;line-height:1.45;overflow-wrap:anywhere;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
 .place-planb b{display:inline-block;margin-right:4px;color:#ad5a00;font-weight:780}
+.place-planb .planb-line{display:block}
+.place-planb .planb-foot{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.place-planb .planb-dest{display:inline-flex;align-items:center;gap:3px;min-width:0;color:#8c5a12;font-size:11.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.place-planb .planb-route{margin-left:auto;display:inline-flex;align-items:center;padding:4px 9px;border-radius:999px;background:#ad5a00;color:#fff;font-size:11px;font-weight:750;line-height:1.2;white-space:nowrap}
+.place-planb .planb-route.muted{background:#f1e4ce;color:#8c6a35;font-weight:650}
+.place-planb .planb-next{position:relative;display:inline-flex;align-items:center;padding:4px 6px;color:#8c5a12;font-size:11px;font-weight:650;text-decoration:none;white-space:nowrap}
+.place-planb .planb-next::after{content:"";position:absolute;inset:-10px -6px;border-radius:10px}
+.place-planb:active{background:#fdf1dc}
+.place.planb-selected .place-planb{background:#fdf1dc;box-shadow:inset 0 0 0 1px #e0b06a}
 .place.planb-open .place-planb{display:block}
 /* 모바일 카드의 배지 줄은 원래 '경고가 있을 때만' 보인다 — 플랜 B 가 있으면 함께 보이게 한다 */
 @media(max-width:850px){
