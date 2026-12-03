@@ -201,7 +201,7 @@ check('R26 쇼핑: AI 정리는 기기 안 규칙 파일 + 선택적 Gemini(키�
   /viago-shop-ai\.js/.test(sw) && /parseShopText/.test(shopAi) && /shopGemini\(/.test(html) &&
   /const SHOP_AI_KEY='journey-note-shop-ai-key'/.test(html) && /localStorage\.setItem\(SHOP_AI_KEY/.test(html) && !/AIza/.test(shopAi));
 check('R26 쇼핑: 사진은 기기에서 줄이고(360px) 서버로 보내지 않는다 — Firestore 용량 상한',
-  /function shopFileToDataUrl/.test(html) && /shopResize\(String\(reader\.result\|\|''\),360/.test(html) && /SHOP_PHOTO_BUDGET=700000/.test(html) && /shopImageChars\(\)/.test(html));
+  /function shopFileToDataUrl/.test(html) && /shopResize\(String\(reader\.result\|\|''\),360/.test(html) && /SHOP_PHOTO_BUDGET=520000/.test(html) && /shopImageChars\(\)/.test(html));
 check('R26 쇼핑: 구매 완료 → 정산 기록은 선택(기본 꺼짐)이고 지출 구조에 shopItemId 만 붙인다',
   /id="shopSettle"/.test(html) && /settleExpense:!!seed\.settleExpense/.test(html) && /expense-shop-/.test(html) && /category:'쇼핑',createdAt:new Date\(\)\.toISOString\(\),shopItemId:item\.id/.test(html));
 check('R26 쇼핑: 터치 타겟 44px·시트 44px 닫기',
