@@ -129,6 +129,7 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
   rec('T3 설정 창이 AI · 검색 설정이고 라쿠텐 두 칸(비밀번호 입력)과 발급 안내가 있다', settings.open && settings.title === 'AI · 검색 설정' && settings.id && settings.key === 'password' && settings.link && /라쿠텐 키가 없어요/.test(settings.state), JSON.stringify(settings));
   await page.fill('#shopRakutenId', '11111111-2222-3333-4444-555555555555');
   await page.fill('#shopRakutenKey', 'pk_test_access_key');
+  await page.screenshot({ path: path.join(SHOTS, 'shop-search-settings-390.png') });
   await page.locator('#shopKeySave').click();
   await page.waitForTimeout(400);
   const stored = await page.evaluate(() => ({
