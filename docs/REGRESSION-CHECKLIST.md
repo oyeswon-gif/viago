@@ -6,7 +6,7 @@
 
 ## 쓰는 법 (5분)
 
-1. 작업 시작 전: 이 문서의 `M1~M24`을 훑고, 이번에 건드리는 영역의 항목을 기억해 둡니다.
+1. 작업 시작 전: 이 문서의 `M1~M25`을 훑고, 이번에 건드리는 영역의 항목을 기억해 둡니다.
 2. 작업 중: 같은 증상이 나오면 아래 "원인"을 먼저 읽습니다. 대부분 데이터가 아니라 **표시·캐시·타이밍** 문제입니다.
 3. 올리기 전: `node tools/ci/run.mjs` → 로컬 브라우저 검사(`tests/e2e/smoke.mjs`는 CI가, 실제 배포 전에는 재원 님 기기 확인) → 배포 절차 8단계.
 
@@ -21,6 +21,7 @@
 | 회귀 불변식 | `tools/ci/regression.test.mjs` | 지도 카메라 덮어쓰기, 캐시 우선, 초대 게이트 숨김, idToken 누락, `<label>` 안 input, 반지 앱 경로 접근, 인라인 지도 제스처/기본값 저장 경로, 실행 화면·캡처 해상도·충전 체크 (M1·M2·M3·M7·M10·M15·M19·M23·M24) |
 | 모바일 브라우저 | `tests/e2e/smoke.mjs` | 390×844에서 일정·이동 pill이 안 보이거나, 터치 타겟이 44px 미만이거나, Google 지도 호출이 새는 문제 (M8·M9·M11) |
 | 플랜 B·전날 브리핑 | `tests/e2e/planb-brief.mjs` | 플랜 B 저장·펼침·하위 호환, 브리핑 3요소, 시트가 지도 44%를 밀거나 외부 API를 부르는 문제 (M11·M17) |
+| 플랜 B 경로 | `tests/e2e/planb-route.mjs` | 플랜 B 장소 저장·경로(origin/destination)·‘다음 일정’ 링크, 탭이 카드로 새는 문제, 일반 일정 경로 회귀 (M17·M25) |
 | 가계부 탭 | `tests/e2e/expenses-tab.mjs` | 하단 탭에서 지도가 사라진 뒤 지도 진입이 끊기거나, 총 지출·누적 그래프·캡처 OCR 파싱·확인 시트가 어긋나는 문제, 충전 행 체크가 막히거나 지출 줄이 빠지는 문제 (M21·M22·M24) |
 
 ---
@@ -175,12 +176,19 @@
 - **규칙**: ① 충전 행도 **기본값만 체크 해제**일 뿐 사용자가 직접 고를 수 있다(`aria-disabled` 금지, `isTopup` 조기 return 금지). 체크하면 선택 금액·`N건 일괄 추가`에 들어가고, 이름·카테고리도 고칠 수 있으며, 풀면 다시 빠진다. ② 전처리는 **긴 변 2400px 상한 + 가로 최소 1000px 보존 + `imageSmoothingQuality='high'` + JPEG 0.95**. ③ 1차 읽기에서 **지출이 하나도 안 잡혔는데** 원문에 `-` 금액이 있거나 충전만 2건 이상이면 **긴 변 3200px 로 한 번 더 읽어** 나은 쪽(`captureScore`)을 쓴다. ④ 파서는 부호 있는 금액을 먼저 고르고(`pickTransactionMoney`), 상호가 윗줄·금액이 아랫줄로 떨어져도 그 상호로 거래를 만든다.
 - **자동**: CI R22·R23 + `node tests/e2e/expenses-tab.mjs`(E14i·E14j 파서 고정, E15m7~E15m9 충전 행 체크·이름·카테고리·해제, E15m 실제 `IMG_5312` OCR 7건).
 
+## M25. 플랜 B 를 눌러도 구글맵 경로가 안 열리고 원래 일정 경로만 열림 (v35, 2026-12-03)
+
+- **증상**: 카드 아래 `플랜 B` 를 눌러도 플랜 B 장소로 가는 길찾기가 열리지 않고, 그 탭이 카드 탭으로 새서 **원래 일정의 이동 구간**만 미리보기에 떴다(재원 님 지시 12-03).
+- **원인**: 플랜 B 가 장소가 아니라 **메모 문자열**(`place.planB: string`)뿐이었다 — 좌표도 장소명(구조)도 없어 `gmapsRoute()` 에 넘길 도착지가 없었고, `.place-planb` 에는 클릭 핸들러가 없어 이벤트가 상위 `.place` 로 버블됐다.
+- **규칙**: ① 플랜 B 는 **메모(`planB`) + 장소(`planBPlace{name,address,lat,lng,placeId}`)** 두 필드다. 장소는 편집 화면의 `플랜 B 장소` 자동완성(`#editPlanBPlace`)으로 고르고, 검색 없이 이름만 적어도 `{name, source:'typed'}` 로 저장한다. **필드가 없던 기존 일정은 손대지 않는다**(마이그레이션 없음, `planB` 메모만 있으면 배지·브리핑은 그대로). ② 카드 아래 플랜 B 블록(`[data-planb-select]`)을 누르면 `selectPlanB(i)` 가 **이전 일정 → 플랜 B 장소** 를 인라인 미리보기로 선택한다 — `#mapHeading='플랜 B 경로 미리보기'`, 지도 핀 라벨은 이전 일정 번호와 `B`, `#quickRouteBtn` 은 `maps/dir?origin=이전일정&destination=플랜B`. 하루 첫 일정이면 출발지 없이 `gmapsPlace()`(장소 검색)를 연다. ③ 블록 클릭은 `stopPropagation` 으로 카드 탭으로 새지 않게 하고, 같은 블록을 다시 누르면 미리보기를 접는다(`resetInlineRoute` 가 `planb-selected` 까지 지운다). ④ `gmapsRoute(from,to)` 의 `googlePoint(x)` 는 **객체(장소)와 이름 문자열 둘 다** 받는다. ⑤ 플랜 B 가 다음 일정을 가지고 있으면 블록 안 `다음 일정 →` 링크가 **플랜 B → 다음 일정** 경로를 연다. ⑥ 메모만 있고 장소가 없으면 누를 때 편집창을 열어 장소를 고르게 하고, 블록에는 `장소 지정` 으로 표시한다(없는 장소로 길찾기를 만들지 않는다). ⑦ 지도 핀이 보이도록 좌표를 함께 저장한다(자동완성 선택 시 `selectionFields()` 그대로).
+- **자동**: `node tests/e2e/planb-route.mjs` R1~R15(장소 저장·origin/destination·플랜 A 회귀·다음 일정 링크·접기·좌표 핀·메모만 플랜 B·동기화 병합) + `tests/e2e/planb-brief.mjs` P1~P24(하위 호환·배지·브리핑).
+
 ---
 
 ## 배포 절차 8단계 (모두 확인해야 "완료")
 
 1. `node tools/ci/run.mjs` 통과 (문법·껍데기·비밀키·불변식).
-2. 로컬 브라우저 검사: 390×844 · 1280×900에서 일정·이동 pill·인라인 미리보기·지도 카메라 유지 + `node tests/e2e/planb-brief.mjs`(플랜 B·전날 브리핑) + `node tests/e2e/expenses-tab.mjs`(가계부 v2·캡처 OCR) + `node tests/e2e/map-default.mjs`(하루 지도 기본값).
+2. 로컬 브라우저 검사: 390×844 · 1280×900에서 일정·이동 pill·인라인 미리보기·지도 카메라 유지 + `node tests/e2e/planb-brief.mjs`(플랜 B·전날 브리핑) + `node tests/e2e/planb-route.mjs`(플랜 B 경로) + `node tests/e2e/expenses-tab.mjs`(가계부 v2·캡처 OCR) + `node tests/e2e/map-default.mjs`(하루 지도 기본값).
 3. 오프라인 검사: 온라인 1회 → `setOffline(true)` 재실행에서 일정·예약 메모가 그대로, 안내 문구 표시.
 4. SW `VERSION`과 `index.html`의 `?v=`를 함께 올리고 `node tools/ci/stamp.mjs --bump`로 지문 갱신. 시작 화면 그림을 다시 그렸으면 `node tools/gen-splash.mjs` 를 먼저 돌린다(그림 지문까지 다시 기록된다).
 5. `git push origin main`.
