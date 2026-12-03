@@ -8,7 +8,8 @@ const steps = [
   ['껍데기 일관성', 'tools/ci/check-shell.mjs'],
   ['비밀키·개인정보', 'tools/ci/scan-secrets.mjs'],
   ['회귀 불변식', 'tools/ci/regression.test.mjs'],
-  ['쇼핑 파서 단위', 'tools/ci/shop-ai.test.mjs']
+  ['쇼핑 파서 단위', 'tools/ci/shop-ai.test.mjs'],
+  ['제품명 검색(라쿠텐) 단위', 'tools/ci/shop-search.test.mjs']
 ];
 
 let failed = [];

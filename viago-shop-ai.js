@@ -18,7 +18,7 @@
 //     사진에서 읽힌 원어 줄 + 번역만 내보낸다. 틀린 이름보다 '못 읽었다'가 낫다.
 //   · fuzzy(오인식 허용) 비교는 4글자 이상 브랜드에만, 한 줄 안에서만, 0.80 이상일 때만 한다.
 //     v45 는 3글자 이름(`マスク`)까지 긴 글 전체를 창으로 밀어 비교해 3/4만 맞아도 붙었다.
-var SHOP_AI_VERSION = 'v53';
+var SHOP_AI_VERSION = 'v58';
 
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
@@ -626,12 +626,145 @@ var SHOP_AI_VERSION = 'v53';
     return '';
   }
 
+  // ── 제품명 → 라쿠텐 검색어·응답 정리 (v58) ─────────────────────────────────
+  //   네트워크는 화면(index.html)이 담당하고, 여기서는 **순수 함수**만 둔다:
+  //     ① 한국어 제품명을 일본어 검색어로 바꾼다(사전 원어 → 낱말 대응표 → 부분 일치).
+  //     ② 라쿠텐 응답(JSON)에서 제목·가격·이미지·상점만 뽑아 다듬는다(128px 썸네일 → 320px).
+  //     ③ 상품 제목으로 사전 항목을 찾아 `한국어(원어)` 이름을 만든다.
+  //   화면에서 바로 시험할 수 있도록 노출한다.
+  var KO_JA = [
+    ['휴족시간', '休足時間'], ['페이타스', 'フェイタス'], ['사론파스', 'サロンパス'], ['록소닌', 'ロキソニン'],
+    ['오타이산', '太田胃散'], ['오타 위산', '太田胃散'], ['류카쿠산', '龍角散'], ['용각산', '龍角散'],
+    ['비오페르민', 'ビオフェルミン'], ['캐베진', 'キャベジン'], ['리포비탄', 'リポビタン'], ['유엔켈', 'ユンケル'],
+    ['아리나민', 'アリナミン'], ['파브론', 'パブロン'], ['이브에이', 'イブA'], ['아네사', 'アネッサ'], ['아넷사', 'アネッサ'],
+    ['비오레', 'ビオレ'], ['네쓰사마', '熱さまシート'], ['핫팩', 'ホッカイロ'], ['마스크', 'マスク'],
+    ['립밤', 'リップクリーム'], ['핸드크림', 'ハンドクリーム'], ['시로이코이비토', '白い恋人'], ['하얀연인', '白い恋人'],
+    ['아카후쿠', '赤福'], ['우이로', 'ういろう'], ['유카리', 'ゆかり'], ['키시멘', 'きしめん'],
+    ['미소니코미', '味噌煮込みうどん'], ['핫초미소', '八丁味噌'], ['하치초미소', '八丁味噌'], ['테바니', '手羽煮'],
+    ['에비센베이', 'えびせんべい'], ['에비센', 'えびせんべい'], ['피요린', 'ぴよりん'], ['키트캣', 'キットカット'],
+    ['포키', 'ポッキー'], ['자갸리코', 'じゃがりこ'], ['노도아메', 'のど飴'], ['목캔디', 'のど飴'],
+    ['자바라', 'じゃばら'], ['히트텍', 'ヒートテック'], ['우산', '傘'], ['건전지', '乾電池'],
+    ['충전기', '充電器'], ['압축팩', '圧縮袋'], ['도장', 'ハンコ'], ['엽서', 'ポストカード']
+  ].sort(function (a, b) { return b[0].length - a[0].length; });
+
+  // 검색어 후보 — 앞에 올수록 정확하다. 최대 3개.
+  function rakutenQueries(input) {
+    var raw = String(input == null ? '' : input).replace(/[「」『』"“”]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!raw) return [];
+    var out = [];
+    function add(value) {
+      var q = clean(value, 60).replace(/[()（）]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (q.length < 2 || out.indexOf(q) >= 0) return;
+      out.push(q);
+    }
+    // ① 사전에 그대로 있는 상품이면 원어(브랜드+수량)가 가장 정확한 검색어다.
+    var hit = findCatalog(raw, [raw]);
+    if (hit && hit.entry.orig) add(hit.entry.orig);
+    if (hasKorean(raw)) {
+      // ② 한국어 낱말을 일본어로 — 문장에 섞여 있어도 낱말 단위로 바꾼다.
+      var mapped = raw;
+      for (var i = 0; i < KO_JA.length; i++) mapped = mapped.split(KO_JA[i][0]).join(KO_JA[i][1]);
+      // 수량 단위도 일본어 표기로 — `10매` → `10枚`(라쿠텐 상품명은 枚·錠·包로 적힌다).
+      mapped = mapped
+        .replace(/(\d+)\s*매/g, '$1枚').replace(/(\d+)\s*정/g, '$1錠').replace(/(\d+)\s*포/g, '$1包')
+        .replace(/(\d+)\s*개입/g, '$1個入').replace(/(\d+)\s*개/g, '$1個').replace(/(\d+)\s*입/g, '$1入');
+      mapped = mapped.replace(/[\uac00-\ud7a3]+/g, ' ').replace(/\s+/g, ' ').trim();
+      if (/[\u3040-\u30ff\u4e00-\u9fff]/.test(mapped)) add(mapped);
+      // ③ 사전의 한국어 이름과 부분 일치하는 항목(예: `휴족`·`페이타스 10매`)도 원어로 바꾼다.
+      if (out.length < 2) {
+        var bare = raw.replace(/\s+/g, '');
+        for (var c = 0; c < CATALOG.length; c++) {
+          var entry = CATALOG[c];
+          if (!entry.orig) continue;
+          var koName = String(entry.name || '').replace(/\s+/g, '');
+          if (koName.length < 2) continue;
+          if (koName.indexOf(bare) === 0 || bare.indexOf(koName) === 0) { add(entry.orig); break; }
+        }
+      }
+      return out.slice(0, 3);
+    }
+    // 이미 일본어·영어면 그대로. 수량·용량 표기가 붙은 긴 문장은 앞부분만 남긴다.
+    add(raw);
+    var head = raw.split(/\s+/).slice(0, 4).join(' ');
+    if (head !== raw) add(head);
+    return out.slice(0, 3);
+  }
+  function firstImage(value) {
+    if (!value) return '';
+    if (Array.isArray(value)) {
+      var head = value[0];
+      if (!head) return '';
+      if (typeof head === 'string') return head;
+      return String(head.imageUrl || head.url || '');
+    }
+    if (typeof value === 'string') return value;
+    return String(value.imageUrl || '');
+  }
+  // 라쿠텐 썸네일은 `?_ex=128x128` 로 온다 — 카드·시트에 쓰기엔 작아서 크기만 바꾼다(같은 파일, 다른 변환).
+  function rakutenImage(url, size) {
+    var src = String(url || '').trim();
+    if (!src) return '';
+    var px = Math.max(64, Number(size) || 320);
+    if (/_ex=\d+x\d+/.test(src)) return src.replace(/_ex=\d+x\d+/, '_ex=' + px + 'x' + px);
+    return src + (src.indexOf('?') >= 0 ? '&' : '?') + '_ex=' + px + 'x' + px;
+  }
+  // 라쿠텐 응답 정리 — 구(20220601)·신(20260701)·formatVersion 2 의 세 모양을 모두 받는다.
+  //   {Items:[{Item:{…}}]} · {Items:[{…}]} · {items:[…]}
+  function rakutenItems(payload) {
+    var list = payload && (payload.Items || payload.items || payload.Products);
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i] && (list[i].Item || list[i].item || list[i]);
+      if (!item) continue;
+      var title = clean(item.itemName || item.name || '', 120);
+      if (!title) continue;
+      var price = Number(item.itemPrice != null ? item.itemPrice : item.price);
+      var image = firstImage(item.mediumImageUrls || item.mediumImageUrl) || firstImage(item.smallImageUrls);
+      out.push({
+        title: title,
+        priceJpy: Number.isFinite(price) && price > 0 ? Math.round(price) : 0,
+        shop: clean(item.shopName || '', 40),
+        url: String(item.itemUrl || item.url || '').slice(0, 300),
+        image: rakutenImage(image, 320),
+        imageLarge: rakutenImage(image, 640),
+        review: Math.round((Number(item.reviewAverage) || 0) * 10) / 10,
+        reviews: Math.round(Number(item.reviewCount) || 0)
+      });
+    }
+    return out.slice(0, 8);
+  }
+  // 상품 제목에서 매장·카테고리 단서를 찾는다(`マツモトキヨシ`·`ドン・キホーテ`).
+  function storeForRakuten(text) {
+    var hit = findStore(String(text || ''));
+    return hit ? { store: hit.entry.name, category: hit.entry.category } : { store: '', category: '' };
+  }
+  // 라쿠텐 상품 제목 → 사전 항목. 브랜드가 또렷할 때만 이름을 정한다(오탐 규칙은 사진과 같다).
+  function nameForTitle(title) {
+    var text = String(title || '');
+    var hit = findCatalog(text, [text]);
+    if (!hit) return null;
+    return { id: hit.entry.id, name: catalogName(hit.entry), orig: hit.entry.orig, store: hit.entry.store, category: hit.entry.category, kind: hit.kind };
+  }
+  // 제목에서 광고 문구·괄호를 걷어 낸 검색 결과용 짧은 이름.
+  function shortTitle(title) {
+    var s = clean(String(title || '').replace(/【[^】]*】|\[[^\]]*\]|\([^)]*\)|（[^）]*）/g, ' '), 70);
+    s = s.replace(/^(?:送料無料|ポイント\d+倍|楽天1位|最安値|新品|正規品)\s*/g, '').replace(/\s+/g, ' ').trim();
+    return s || clean(title, 70);
+  }
+
   return {
     CATS: CATS,
     OWNERS: OWNERS,
     STORES: STORES,
     CATALOG: CATALOG,
     VERSION: SHOP_AI_VERSION,
+    rakutenQueries: rakutenQueries,
+    rakutenItems: rakutenItems,
+    rakutenImage: rakutenImage,
+    storeForRakuten: storeForRakuten,
+    nameForTitle: nameForTitle,
+    shortTitle: shortTitle,
     parseShopText: parseShopText,
     parseShopPrice: parseShopPrice,
     shopItemLine: shopItemLine,

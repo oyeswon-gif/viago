@@ -7,14 +7,14 @@
   <!-- 2026-11-16 v34: iOS 시작 화면(apple-touch-startup-image) 7종을 #launchCover 와 같은 그림(새 지구본 아이콘 + VIAGO + 함께 떠나는 여행)으로 다시 만들어 연결했다.
        v32 에서 링크를 걷어낸 뒤 홈 화면에서 앱을 누르면 iOS 가 예전 파란 화살표 스플래시를 0.5초 먼저 띄웠다(재원 님 제보).
        그림은 tools/gen-splash.mjs 로 journey-design.css 의 #launchCover 규칙 그대로 3배 해상도로 다시 그린다. -->
-  <link rel="apple-touch-startup-image" href="./splash/375x812.png?v=103" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/390x844.png?v=103" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/393x852.png?v=103" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/402x874.png?v=103" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=103" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=103" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/430x932.png?v=103" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/440x956.png?v=103" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/375x812.png?v=104" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/390x844.png?v=104" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/393x852.png?v=104" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/402x874.png?v=104" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=104" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=104" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/430x932.png?v=104" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/440x956.png?v=104" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -24,11 +24,11 @@
   <meta name="color-scheme" content="light" />
   <meta name="format-detection" content="telephone=no,date=no,address=no" />
   <!-- 2026-11-16 v30: 하단 탭 '지도' → '정산' (정산·가계부 탭). 지도 패널·setView('map')은 그대로 두고 일정 탭의 전체 동선으로 들어간다 -->
-  <link rel="manifest" href="./manifest.webmanifest?v=103" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./app-icon-180.png?v=103" />
-  <link rel="icon" href="./app-icon.svg?v=103" type="image/svg+xml" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./app-icon-32.png?v=103" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png?v=103" />
+  <link rel="manifest" href="./manifest.webmanifest?v=104" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./app-icon-180.png?v=104" />
+  <link rel="icon" href="./app-icon.svg?v=104" type="image/svg+xml" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./app-icon-32.png?v=104" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png?v=104" />
 
   <meta name="description" content="지인들과 함께 일정을 정리하고 Google 지도로 바로 길찾는 개인 여행 앱" />
   <title>viago</title>
@@ -143,7 +143,7 @@
       </div>
     </header>
 
-    <div id="launchCover" aria-hidden="true"><div class="launch-logo"><img class="launch-mark" src="./app-icon-180.png?v=103" alt="" width="72" height="72" decoding="async" /><strong>VIAGO</strong><span>함께 떠나는 여행</span></div></div>
+    <div id="launchCover" aria-hidden="true"><div class="launch-logo"><img class="launch-mark" src="./app-icon-180.png?v=104" alt="" width="72" height="72" decoding="async" /><strong>VIAGO</strong><span>함께 떠나는 여행</span></div></div>
     <div id="bootState"><div id="bootMessage" role="status">저장된 여행을 확인하고 있어요.</div><form id="inviteRecovery" hidden><label for="recoveryLink">받은 전체 초대 링크</label><input id="recoveryLink" type="url" required autocomplete="off" placeholder="https://…/viago/#invite=…" style="width:100%;min-width:0;margin:12px 0;padding:14px;border:1px solid #dce2e8;border-radius:12px"><button class="confirm" style="width:100%" type="submit">초대 링크로 여행 열기</button><p id="recoveryError" role="alert"></p></form></div>
     <section class="trip-head">
       <div class="eyebrow-row"><div class="eyebrow" id="tripDday">D-86</div><button class="trip-change" id="tripPickerBtn">여행 변경</button></div>
@@ -301,6 +301,16 @@
           </div>
           <input type="file" id="shopSheetPhotoInput" class="hidden" accept="image/*" aria-label="상품 사진 선택·촬영" />
         </div>
+        <div class="shop-search" id="shopSearch">
+          <label class="shop-field" for="shopSearchInput"><span>제품명으로 찾기 — 이미지·가격 자동</span>
+            <input id="shopSearchInput" type="search" autocomplete="off" enterkeyhint="search" placeholder="예) 휴족시간 · 페이타스 · 白い恋人" />
+          </label>
+          <div class="shop-ai-row">
+            <button type="button" class="shop-search-go" id="shopSearchGo">이미지·가격 찾기</button>
+            <p class="shop-ai-status" id="shopSearchStatus">한국어로 적으면 일본어 검색어로 바꿔 라쿠텐에서 찾아요.</p>
+          </div>
+          <div class="shop-search-results" id="shopSearchResults" role="listbox" aria-label="라쿠텐 검색 결과" hidden></div>
+        </div>
         <label class="shop-field" for="shopText"><span>상품명 · 가격 · 매장</span><textarea id="shopText" rows="2" maxlength="300" placeholder="예) 페이타스 1,980엔 마츠모토키요시 사카에 주희"></textarea></label>
         <div class="shop-ai-row">
           <button type="button" class="shop-ai-run" id="shopAiRunBtn">AI 정리</button>
@@ -328,18 +338,23 @@
         <button type="button" class="cancel" id="shopCancel">취소</button>
         <button type="button" class="confirm" id="shopSave">추가</button>
       </div>
-      <button type="button" class="shop-ai-key-link" id="shopAiKeyLink">AI 설정 · Gemini 키</button>
+      <button type="button" class="shop-ai-key-link" id="shopAiKeyLink">AI · 검색 설정</button>
     </div>
     <datalist id="shopStoreList"></datalist>
   </dialog>
   <dialog id="shopKeyDialog" class="shop-key-dialog" aria-labelledby="shopKeyTitle">
     <form class="dialog-inner" id="shopKeyForm">
-      <h3 id="shopKeyTitle">AI 설정 · Gemini 키</h3>
+      <h3 id="shopKeyTitle">AI · 검색 설정</h3>
+      <p><b>라쿠텐 키를 넣으면</b> — <b>새 쇼핑 아이템</b>에서 제품 이름만 적고 <b>이미지·가격 찾기</b>를 누르면, 라쿠텐에서 실제 상품 이미지와 엔화 가격을 가져와 채웁니다. 한국어 이름은 일본어 검색어로 바꿔 찾습니다.</p>
       <p><b>키가 없을 때(기본)</b> — 폰 안에서 사진 글자를 읽고, 사전 62개에 있는 상품만 이름·예상 가격을 채웁니다. 사진 속 제품을 <b>인터넷에서 검색하지는 않아요</b>. 사전에 없는 상품은 읽힌 원어를 무료 번역해 이름만 넣습니다.</p>
       <p><b>키를 넣으면</b> — Gemini가 사진을 읽고 <b>구글 검색까지 해서</b> 한국어 상품명·일본 현지 가격·출처를 가져옵니다. 화면 아래 상태줄에 어느 길로 채웠는지 그대로 적힙니다.</p>
       <p><b>무료 키 발급</b> — <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a> 에서 결제 없이 만들 수 있습니다. 무료 등급은 구글 검색 사용량에 한도가 있어, 한도를 넘기면 검색 없이 사진만 읽습니다(그때도 상태줄에 그렇게 표시됩니다).</p>
       <label class="field" for="shopKeyInput"><span>Gemini API 키</span><input id="shopKeyInput" type="password" autocomplete="off" placeholder="AIza…" /></label>
       <p class="shop-key-state" id="shopKeyState">아직 키가 없어요 · 기기 안 규칙으로 정리합니다</p>
+      <label class="field" for="shopRakutenId"><span>라쿠텐 Application ID</span><input id="shopRakutenId" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000" /></label>
+      <label class="field" for="shopRakutenKey"><span>라쿠텐 Access Key (비밀)</span><input id="shopRakutenKey" type="password" autocomplete="off" placeholder="pk_…" /></label>
+      <p class="shop-key-state" id="shopRakutenState">라쿠텐 키가 없어요 · 제품명 검색 대신 사전·웹 검색 링크로 안내합니다</p>
+      <p><b>라쿠텐 키 발급</b> — <a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener noreferrer">webservice.rakuten.co.jp</a> 에서 앱을 등록하면 <b>applicationId</b>와 <b>accessKey</b>가 나옵니다. 앱 종류는 <b>Web Application</b>, 앱 URL은 <b>https://oyeswon-gif.github.io/viago/</b>, 허용 웹사이트(Origin)는 <b>https://oyeswon-gif.github.io</b> 로 등록해 주세요. 두 값은 이 기기에만 저장되고 저장소·서버로는 나가지 않습니다(엔진은 이 키로만 라쿠텐에 묻습니다).</p>
       <p class="shop-key-state">키는 <b>이 기기(이 브라우저)에만</b> 저장되고 앱 코드·서버에는 들어가지 않아요. 사진은 <b>AI 정리를 누를 때만</b> Google로 보내며, 그 외에는 기기 밖으로 나가지 않습니다.</p>
       <div class="dialog-actions">
         <button type="button" class="test" id="shopKeyTest">연결 확인</button>
@@ -436,11 +451,11 @@
     </div>
   </div>
 <script>window.VIAGO_BUILD={"projectId":"wedding-ring-app-810cd","firebaseApiKey":"AIzaSyAsuMM6ABQG8oGF06gSLj8-2w9NotH6Edg","roomCode":"v1-06e9cc03c400af45d41def7c87d05628"};</script>
-  <script src="./journey-sync.js?v=103"></script>
-  <script src="./viago-auth-client.js?v=103"></script>
-  <script src="./viago-auth-firebase.js?v=103"></script>
-  <script src="./viago-expense-ocr.js?v=103"></script>
-  <script src="./viago-shop-ai.js?v=103"></script>
+  <script src="./journey-sync.js?v=104"></script>
+  <script src="./viago-auth-client.js?v=104"></script>
+  <script src="./viago-auth-firebase.js?v=104"></script>
+  <script src="./viago-expense-ocr.js?v=104"></script>
+  <script src="./viago-shop-ai.js?v=104"></script>
   <script>
     const initialDays=[
       {date:'',dow:'',title:'새 여행',summary:'',places:[]}
@@ -2928,6 +2943,125 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     const SHOP_SEARCH_OFF_KEY='journey-note-shop-ai-search-off',SHOP_SEARCH_OFF_MS=6*60*60*1000;
     function shopSearchOff(){try{const at=Number(localStorage.getItem(SHOP_SEARCH_OFF_KEY)||0);return !!at&&Date.now()-at<SHOP_SEARCH_OFF_MS}catch(e){return false}}
     function shopMarkSearchOff(){try{localStorage.setItem(SHOP_SEARCH_OFF_KEY,String(Date.now()))}catch(e){}}
+    // ── 제품명 → 라쿠텐 상품 검색 (v58) ─────────────────────────────
+    //   2026년 라쿠텐 API 개편: 새 엔드포인트(openapi.rakuten.co.jp … 20260701)는
+    //   applicationId(UUID) + accessKey(`pk_…`) 두 값이 필요하고, 앱에 등록한 웹사이트(Origin)와
+    //   요청 출처가 같아야 한다. accessKey 는 **헤더**로 보낸다(주소·방문 기록에 키가 남지 않게).
+    //   액세스 키 없이 옛 App ID 만 있는 기기를 위해 구 엔드포인트(20220601)도 한 번 시도한다.
+    const SHOP_RAKUTEN_ID='journey-note-shop-rakuten-appid';
+    const SHOP_RAKUTEN_KEY='journey-note-shop-rakuten-accesskey';
+    const SHOP_RAKUTEN_NEW='https://openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260701';
+    const SHOP_RAKUTEN_OLD='https://app.rakuten.co.jp/services/api/IchibaItem/Search/20220601';
+    let shopResults=[],shopSearchBusy=false;
+    function shopRakutenId(){try{return String(localStorage.getItem(SHOP_RAKUTEN_ID)||'').trim()}catch(e){return ''}}
+    function shopRakutenKey(){try{return String(localStorage.getItem(SHOP_RAKUTEN_KEY)||'').trim()}catch(e){return ''}}
+    function shopSearchStatus(text){const el=$('#shopSearchStatus');if(el)el.textContent=text}
+    async function shopRakutenCall(query,creds){
+      const id=(creds&&creds.id)||shopRakutenId(),key=creds&&creds.key!=null?creds.key:shopRakutenKey();
+      if(!id){const error=new Error('no-id');error.kind='noid';throw error}
+      const params=new URLSearchParams({applicationId:id,keyword:String(query||''),hits:'6',format:'json',formatVersion:'2',imageFlag:'1'});
+      const url=(key?SHOP_RAKUTEN_NEW:SHOP_RAKUTEN_OLD)+'?'+params;
+      const res=await fetch(url,{headers:key?{accessKey:key}:{},cache:'no-store',signal:shopTimeoutSignal(12000)});
+      const text=await res.text();
+      let data=null;try{data=JSON.parse(text)}catch(e){}
+      const failure=data&&(data.errors||data.error);
+      if(!res.ok||failure){
+        const detail=String(failure?(failure.errorMessage||failure.error_description||failure.error||JSON.stringify(failure)):text.slice(0,120));
+        const error=new Error('HTTP '+res.status+' · '+detail);error.status=res.status;error.detail=detail;throw error;
+      }
+      const engine=shopEngine();
+      return engine?engine.rakutenItems(data):[];
+    }
+    // 라쿠텐이 돌려준 오류를 화면 문장으로 — 상태코드만 보여 주지 않고 무엇을 고쳐야 하는지 적는다.
+    function shopRakutenError(error){
+      const status=Number(error&&error.status)||0,detail=String(error&&(error.detail||error.message)||'');
+      if(String(error&&error.kind)==='noid')return '라쿠텐 Application ID가 없어요 — AI · 검색 설정에서 넣어 주세요';
+      if(/Invalid Access Key/i.test(detail))return '라쿠텐 Access Key가 올바르지 않아요 — AI · 검색 설정에서 확인해 주세요';
+      if(/accessKey/i.test(detail)&&status===400)return '라쿠텐 Access Key가 필요해요 — AI · 검색 설정에서 넣어 주세요';
+      if(/applicationId/i.test(detail))return '라쿠텐 Application ID가 올바르지 않아요 — AI · 검색 설정에서 확인해 주세요';
+      if(/Authentication service error|REQUEST_CONTEXT|REFERRER|Referer/i.test(detail))return '라쿠텐 앱에 등록한 웹사이트 주소와 지금 주소가 달라요 — 허용 웹사이트를 https://oyeswon-gif.github.io 로 등록해 주세요';
+      if(status===429)return '라쿠텐 호출 한도에 걸렸어요(초당 1회) — 잠시 뒤 다시 눌러 주세요';
+      if(/timeout/i.test(detail)||String(error&&error.name)==='AbortError')return '라쿠텐 응답이 늦었어요 — 다시 눌러 주세요';
+      if(!status&&/network|Failed to fetch/i.test(detail))return '라쿠텐에 연결하지 못했어요(네트워크)';
+      return '라쿠텐 검색 실패('+(status?'HTTP '+status:'연결 오류')+(detail?' · '+detail.slice(0,40):'')+')';
+    }
+    function shopRenderResults(list){
+      shopResults=list;
+      const box=$('#shopSearchResults');if(!box)return;
+      if(!list.length){box.innerHTML='';box.hidden=true;return}
+      const engine=shopEngine();
+      box.innerHTML=list.map((item,index)=>{
+        const title=String(item.title||'');
+        const known=engine?engine.nameForTitle(title):null;
+        const label=known?String(known.name).split('(')[0]:engine?engine.shortTitle(title):title;
+        const price=Number(item.priceJpy)>0?shopYen(item.priceJpy):'가격 미정';
+        const meta=[price,item.shop].filter(Boolean).join(' · ');
+        const thumb=item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" decoding="async" />`:'<span>사진</span>';
+        return `<button type="button" class="shop-result" role="option" data-shop-result="${index}" aria-label="${esc(label)} ${esc(meta)}">
+          <span class="shop-result-thumb">${thumb}</span>
+          <span class="shop-result-copy"><strong>${esc(label)}</strong><em>${esc(meta)}</em></span>
+        </button>`;
+      }).join('');
+      box.hidden=false;
+    }
+    // 고른 후보 하나로 사진·이름·가격·매장을 채운다. 이름은 사전 → 무료 번역 → 원어 순서.
+    async function shopPickResult(index){
+      const item=shopResults[index];if(!item)return;
+      const engine=shopEngine(),title=String(item.title||'');
+      const known=engine?engine.nameForTitle(title):null;
+      $('#shopSearchResults').hidden=true;
+      shopSheetImage=String(item.image||'');
+      renderShopSheetPhoto();
+      if(Number(item.priceJpy)>0){$('#shopPrice').value=expenseNumber(item.priceJpy);shopUpdatePriceWon()}
+      const where=engine?engine.storeForRakuten(`${item.shop||''} ${title}`):{store:'',category:''};
+      // 라쿠텐 상점 이름이 우리 매장 사전에 없어도, 사전에서 상품을 알아봤으면 그 매장·종류를 쓴다.
+      const storeName=where.store||(known?known.store:'');
+      const catName=where.category||(known?known.category:'');
+      if(!$('#shopStore').value.trim()&&storeName)$('#shopStore').value=storeName;
+      if(shopSheetCat==='기타'&&catName&&shopCats().includes(catName))shopSheetCat=catName;
+      renderShopSheetChips();
+      const short=engine?engine.shortTitle(title):title;
+      let name=known?known.name:'';
+      if(!name){
+        let ko='';try{ko=await shopTranslate(short)}catch(e){}
+        name=(ko&&cleanKo(short,ko))||short.slice(0,80);
+      }
+      if(name)$('#shopName').value=name;
+      shopSetStatus(`라쿠텐에서 가져왔어요 · ${item.shop||'상점'}${Number(item.priceJpy)>0?' · '+shopYen(item.priceJpy):''} · 고쳐서 저장하세요`);
+      shopSearchStatus('이미지·이름·가격을 채웠어요 — 다른 후보를 누르면 그 상품으로 바뀝니다');
+      shopUpdateWebLink('',true);
+    }
+    async function shopSearchRun(){
+      if(shopSearchBusy)return;
+      const typed=String($('#shopSearchInput').value||'').trim(),input=typed||String($('#shopText').value||'').trim();
+      if(!input){shopSearchStatus('찾을 제품 이름을 먼저 적어 주세요');return}
+      const engine=shopEngine();
+      const queries=engine?engine.rakutenQueries(input):[input];
+      if(!queries.length)queries.push(input);
+      if(!shopRakutenId()){
+        shopSearchStatus('라쿠텐 키가 없어요 — AI · 검색 설정에서 Application ID를 넣으면 이미지·가격을 바로 찾아요. 지금은 사전·무료 번역으로 채우고, 아래 웹 검색으로 가격을 확인할 수 있어요.');
+        shopUpdateWebLink(queries[0]||input,false);
+        return;
+      }
+      shopSearchBusy=true;$('#shopSearchGo').disabled=true;$('#shopSearchGo').textContent='찾는 중';
+      shopSearchStatus(`라쿠텐에서 “${queries[0]}” 를 찾고 있어요…`);
+      let list=[],lastError=null;
+      try{
+        for(const query of queries){
+          try{list=await shopRakutenCall(query)}catch(error){lastError=error}
+          if(list&&list.length)break;
+        }
+        if(!list||!list.length){
+          shopSearchStatus(lastError?shopRakutenError(lastError):`라쿠텐에 “${queries[0]}” 상품이 없어요 — 다른 이름으로 찾아보거나 웹에서 가격을 확인해 주세요`);
+          shopUpdateWebLink(queries[0]||input,false);
+          return;
+        }
+        shopRenderResults(list);
+        shopSearchStatus(`라쿠텐 후보 ${list.length}개 — 하나를 누르면 사진·가격·이름이 채워져요`);
+      }finally{
+        shopSearchBusy=false;$('#shopSearchGo').disabled=false;$('#shopSearchGo').textContent='이미지·가격 찾기';
+      }
+    }
     function shopAiErrorText(error){
       const status=Number(error&&error.status)||0,kind=String(error&&(error.kind||error.message)||'');
       if(status)return 'HTTP '+status;
@@ -3042,6 +3176,10 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       $('#shopSave').textContent=editing?'저장':'추가';
       $('#shopDelete').textContent='삭제';$('#shopDelete').dataset.confirm='';
       shopSetStatus(shopAiKey()?'Gemini가 사진을 읽고 구글 검색까지 해요.':'폰 안에서 글자를 읽어요 · 사전에 없는 제품은 검색하지 않아요.');
+      shopResults=[];
+      if($('#shopSearchInput'))$('#shopSearchInput').value='';
+      if($('#shopSearchResults')){$('#shopSearchResults').innerHTML='';$('#shopSearchResults').hidden=true}
+      shopSearchStatus(shopRakutenId()?'제품 이름을 적고 이미지·가격 찾기를 누르면 라쿠텐에서 사진과 엔화 가격을 가져와요.':'라쿠텐 키가 없어요 — AI · 검색 설정에서 넣으면 사진·가격을 자동으로 채워요.');
       renderShopSheetPhoto();renderShopSheetChips();shopUpdatePriceWon();shopStoreSuggestions();
       $('#shopSheet').showModal();
       if(!editing)setTimeout(()=>{if($('#shopSheet').open&&!shopSheetImage)$('#shopText').focus()},80);
@@ -3277,7 +3415,8 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         text?('설명: '+text):'설명: (직접 적은 설명 없음)',
         ocrText?('기기에서 읽은 글자(참고용·오타 있을 수 있음): '+ocrText.slice(0,400)):''].filter(Boolean).join('\n');
       const parts=[{text:prompt}];
-      if(image){const inline=await shopResize(image,SHOP_GEMINI_EDGE,0.92);parts.push({inline_data:{mime_type:'image/jpeg',data:String(inline).split(',')[1]||''}})}
+      // 라쿠텐에서 가져온 사진 주소(https)는 캔버스로 두 번 그릴 수 없다(CORS 오염) — 그때는 글자 설명만 보낸다.
+      if(image&&/^data:/i.test(image)){const inline=await shopResize(image,SHOP_GEMINI_EDGE,0.92);parts.push({inline_data:{mime_type:'image/jpeg',data:String(inline).split(',')[1]||''}})}
       // 무료 등급처럼 검색 그라운딩이 막힌 기기는 검색 단계를 건너뛴다(한 번 확인되면 6시간 기억 — 호출·시간을 아낀다).
       const searchOff=shopSearchOff();
       const plan=[
@@ -3466,14 +3605,14 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       shopSetStatus(shopAiKey()?'사진 속 제품을 읽고 구글에서 검색하고 있어요…':'기기 안에서 글자를 읽고 있어요…');
       try{
         let ocr='',read=null;
-        if(shopSheetImage&&!text&&!shopAiKey()){
+        if(shopSheetImage&&/^data:/i.test(shopSheetImage)&&!text&&!shopAiKey()){
           shopSetStatus('사진에서 글자를 읽고 있어요…');
           read=await shopPhotoText(shopSheetOcr||shopSheetImage,{onPass:(rotate,index)=>{if(index>0)shopSetStatus(`사진을 ${rotate||'다시'}${rotate?'° 돌려':''} 읽고 있어요…`)}});
           ocr=String(read&&read.text||'');
         }
         let out=await shopAiAnalyze({text,image:shopSheetOcr||shopSheetImage,ocrText:ocr});
         // 키가 있어도 Gemini 가 막혔으면(그라운딩 미지원·쿼터·오프라인) 폰에서 글자를 읽어 최소한 읽힌 값은 보여 준다.
-        if(out&&out.aiError&&shopSheetImage&&!text&&!ocr){
+        if(out&&out.aiError&&shopSheetImage&&/^data:/i.test(shopSheetImage)&&!text&&!ocr){
           const aiError=out.aiError;
           shopSetStatus('Gemini가 막혀서 폰에서 글자를 읽고 있어요…');
           read=await shopPhotoText(shopSheetOcr||shopSheetImage);
@@ -3506,7 +3645,9 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     //   "이미지 인식해서 검색은 하는 거야?"에 대한 정직한 답: 키 없이는 우리가 검색하지 못하므로, 누르면 바로 검색으로 넘긴다.
     function shopUpdateWebLink(query,searched){
       const link=$('#shopWebLink');if(!link)return;
-      const q=String(query||'').replace(/[\uac00-\ud7a3]/g,'').trim();
+      const raw=String(query||'').trim();
+      // 일본어·한자가 섞인 검색어에 남은 한글을 빼고, 한글로만 적힌 제품명은 그대로 검색어로 둔다.
+      const q=(/[\u3040-\u30ff\u4e00-\u9fff]/.test(raw)?raw.replace(/[\uac00-\ud7a3]/g,''):raw).replace(/\s+/g,' ').trim();
       if(!q||searched||q.length<2){link.hidden=true;return}
       link.href='https://www.google.com/search?q='+encodeURIComponent(q+' 価格');
       link.textContent=`웹에서 “${q.slice(0,22)}” 가격 찾아보기`;
@@ -3625,6 +3766,9 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       });
       $('#shopPhotoClear')?.addEventListener('click',()=>{shopSheetImage='';shopSheetOcr='';renderShopSheetPhoto()});
       $('#shopAiRunBtn')?.addEventListener('click',shopRunSheetAi);
+      $('#shopSearchGo')?.addEventListener('click',shopSearchRun);
+      $('#shopSearchInput')?.addEventListener('keydown',event=>{if(event.key==='Enter'||event.keyCode===13){event.preventDefault();shopSearchRun()}});
+      $('#shopSearchResults')?.addEventListener('click',event=>{const button=event.target.closest('[data-shop-result]');if(!button)return;shopPickResult(Number(button.dataset.shopResult))});
       $('#shopPrice')?.addEventListener('input',shopUpdatePriceWon);
       $('#shopCatChips')?.addEventListener('click',event=>{const button=event.target.closest('[data-shop-pick-cat]');if(!button)return;shopSheetCat=button.dataset.shopPickCat;renderShopSheetChips()});
       $('#shopOwnerChips')?.addEventListener('click',event=>{const button=event.target.closest('[data-shop-pick-owner]');if(!button)return;shopSheetOwner=button.dataset.shopPickOwner;renderShopSheetChips()});
@@ -3635,22 +3779,55 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       $('#shopAiKeyLink')?.addEventListener('click',()=>{
         $('#shopKeyInput').value='';
         $('#shopKeyState').textContent=shopAiKey()?'키가 저장돼 있어요 · Gemini로 정리합니다':'아직 키가 없어요 · 기기 안 규칙으로 정리합니다';
+        $('#shopRakutenId').value=shopRakutenId();
+        $('#shopRakutenKey').value=shopRakutenKey();
+        $('#shopRakutenState').textContent=shopRakutenId()?`라쿠텐 키가 저장돼 있어요${shopRakutenKey()?' (Application ID + Access Key)':' (Application ID만 · 구 엔드포인트)'} · 제품명으로 이미지·가격을 찾습니다`:'라쿠텐 키가 없어요 · 제품명 검색 대신 사전·웹 검색 링크로 안내합니다';
         $('#shopKeyDialog').showModal();
       });
       $('#shopKeyForm')?.addEventListener('submit',event=>{
         event.preventDefault();
         const key=$('#shopKeyInput').value.trim();
-        try{if(key)localStorage.setItem(SHOP_AI_KEY,key);else localStorage.removeItem(SHOP_AI_KEY)}catch(e){}
-        $('#shopKeyDialog').close();shopSetStatus(key?'Gemini 키를 저장했어요':'키를 지웠어요 · 기기 안 규칙으로 정리합니다');
+        const rakutenId=$('#shopRakutenId').value.trim(),rakutenKey=$('#shopRakutenKey').value.trim();
+        try{
+          if(key)localStorage.setItem(SHOP_AI_KEY,key);else localStorage.removeItem(SHOP_AI_KEY);
+          if(rakutenId)localStorage.setItem(SHOP_RAKUTEN_ID,rakutenId);else localStorage.removeItem(SHOP_RAKUTEN_ID);
+          if(rakutenKey)localStorage.setItem(SHOP_RAKUTEN_KEY,rakutenKey);else localStorage.removeItem(SHOP_RAKUTEN_KEY);
+        }catch(e){}
+        $('#shopKeyDialog').close();
+        const parts=[];
+        parts.push(key?'Gemini 키를 저장했어요':'Gemini 키를 지웠어요 · 기기 안 규칙으로 정리합니다');
+        parts.push(rakutenId?'라쿠텐 키를 저장했어요 · 제품명으로 이미지·가격을 찾습니다':'라쿠텐 키를 지웠어요 · 제품명은 사전·웹 검색으로 안내합니다');
+        shopSetStatus(parts.join(' · '));
+        shopSearchStatus(rakutenId?'제품 이름을 적고 이미지·가격 찾기를 눌러 보세요.':'라쿠텐 키가 없어요 — AI · 검색 설정에서 넣으면 사진·가격을 자동으로 채워요.');
       });
-      $('#shopKeyRemove')?.addEventListener('click',()=>{try{localStorage.removeItem(SHOP_AI_KEY)}catch(e){}$('#shopKeyInput').value='';$('#shopKeyDialog').close();shopSetStatus('키를 지웠어요 · 기기 안 규칙으로 정리합니다')});
+      $('#shopKeyRemove')?.addEventListener('click',()=>{
+        try{localStorage.removeItem(SHOP_AI_KEY);localStorage.removeItem(SHOP_RAKUTEN_ID);localStorage.removeItem(SHOP_RAKUTEN_KEY)}catch(e){}
+        $('#shopKeyInput').value='';$('#shopRakutenId').value='';$('#shopRakutenKey').value='';
+        $('#shopKeyDialog').close();
+        shopSetStatus('키를 지웠어요 · 기기 안 규칙으로 정리합니다');
+        shopSearchStatus('라쿠텐 키가 없어요 — AI · 검색 설정에서 넣으면 사진·가격을 자동으로 채워요.');
+      });
       $('#shopKeyTest')?.addEventListener('click',async()=>{
         const typed=String($('#shopKeyInput').value||'').trim(),key=typed||shopAiKey();
         const state=$('#shopKeyState'),button=$('#shopKeyTest');
-        if(!key){state.textContent='키를 먼저 넣어 주세요';return}
-        button.disabled=true;state.textContent='Gemini에 연결해 보는 중…';
-        try{state.textContent=await shopGeminiPing(key)}
-        catch(error){state.textContent='연결 실패 · '+shopAiErrorText(error)}
+        const rid=String($('#shopRakutenId').value||'').trim()||shopRakutenId();
+        const rkey=$('#shopRakutenKey').value.trim()||shopRakutenKey();
+        const rakutenState=$('#shopRakutenState');
+        button.disabled=true;
+        const tasks=[];
+        if(key){state.textContent='Gemini에 연결해 보는 중…';tasks.push((async()=>{try{state.textContent=await shopGeminiPing(key)}catch(error){state.textContent='연결 실패 · '+shopAiErrorText(error)}})())}
+        else state.textContent='Gemini 키를 먼저 넣어 주세요';
+        if(rid){
+          rakutenState.textContent='라쿠텐에 연결해 보는 중…';
+          tasks.push((async()=>{
+            try{
+              const items=await shopRakutenCall('休足時間',{id:rid,key:rkey});
+              const host=rkey?'신 엔드포인트(20260701)':'구 엔드포인트(20220601)';
+              rakutenState.textContent=items.length?`키 정상 · ${host} · 검색 ${items.length}건 확인`:`키는 통과했지만 검색 결과가 0건이에요 · ${host}`;
+            }catch(error){rakutenState.textContent='연결 실패 · '+shopRakutenError(error)}
+          })());
+        }else rakutenState.textContent='라쿠텐 Application ID를 먼저 넣어 주세요';
+        if(tasks.length)await Promise.all(tasks);
         button.disabled=false;
       });
     }
@@ -3752,7 +3929,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(Date.now()-lastHoursRefresh>=3600000)refreshOpeningHours();if((currentView==='exchange'||currentView==='expenses')&&(!exchangeData?.fetchedAt||Date.now()-exchangeData.fetchedAt>=3600000)){loadExchange();if(currentView==='expenses')renderExpenses()}});
     registerTravelTools();
     // 서비스 워커: 새 버전을 조용히 갈아 끼우되, 화면에 짧게 알리고 필요하면 눈에 보이게 물어본다.
-    //   · 스크립트 주소에 ?v=103 을 붙여, 예전 워커의 캐시(옛 auth-client)가 계속 쓰이지 않게 한다.
+    //   · 스크립트 주소에 ?v=104 을 붙여, 예전 워커의 캐시(옛 auth-client)가 계속 쓰이지 않게 한다.
     //   · 새 워커가 활성화되면(controllerchange) 옛 코드가 남은 화면은 한 번 새로고침한다(코드 섞임 방지).
     //     입력 중이면 새로고침하지 않고 아래 안내 막대의 「새로고침」을 기다린다.
     if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){
@@ -3784,12 +3961,12 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
         setTimeout(check,8000);
       };
-      navigator.serviceWorker.register('./service-worker.js?v=103',{scope:'./'}).then(reg=>{adopt(reg);reg.update().catch(()=>{})}).catch(()=>{});
+      navigator.serviceWorker.register('./service-worker.js?v=104',{scope:'./'}).then(reg=>{adopt(reg);reg.update().catch(()=>{})}).catch(()=>{});
       markUpdated();
     }
     const prepareReorder=()=>loadSortable().then(ok=>{if(ok&&!foodMode&&!sortable)setupLongPressSort()});
     if('requestIdleCallback' in window)requestIdleCallback(prepareReorder,{timeout:1200});else setTimeout(prepareReorder,250);
   </script>
-  <script src="./journey-preview.js?v=103"></script>
+  <script src="./journey-preview.js?v=104"></script>
 </body>
 </html>

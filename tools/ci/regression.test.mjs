@@ -301,8 +301,26 @@ check('R31 응답: 잘린 JSON·코드펜스를 복구해 읽는다',
   /function shopJsonParse/.test(html) && /replace\(\/,\\s\*\(\[}\\\]\]\)\/g,'\$1'\)/.test(html));
 check('R31 UX: 키 없이 검색하지 못하면 그 사실을 말하고 웹 검색 링크를 띄운다',
   /shop-web-link/.test(html) && /function shopUpdateWebLink/.test(html) &&
-  /https:\/\/www\.google\.com\/search\?q=/.test(html) && /AI 설정 · Gemini 키/.test(html) &&
+  /https:\/\/www\.google\.com\/search\?q=/.test(html) && /AI · 검색 설정/.test(html) &&
   /인터넷에서 검색하지는 않아요/.test(html) && /aistudio\.google\.com\/apikey/.test(html));
+
+// R32 — v58: 제품명 검색(라쿠텐) → 이미지·가격 자동 채움 (12-03 재원 님 승인 "응 해줘")
+check('R32 검색: 라쿠텐 호출은 새 엔드포인트(20260701)를 쓰고 액세스 키는 헤더로 보낸다',
+  /openapi\.rakuten\.co\.jp\/ichibams\/api\/IchibaItem\/Search\/20260701/.test(html) &&
+  /headers:key\?\{accessKey:key\}:\{\}/.test(html) && /SHOP_RAKUTEN_KEY/.test(html));
+check('R32 검색: 옛 App ID 만 있는 기기는 구 엔드포인트로 한 번 시도하고, 오류를 화면 문장으로 바꾼다',
+  /app\.rakuten\.co\.jp\/services\/api\/IchibaItem\/Search\/20220601/.test(html) &&
+  /function shopRakutenError/.test(html) && /Invalid Access Key/.test(html) && /Authentication service error/.test(html));
+check('R32 검색: 한국어 제품명을 일본어 검색어로 바꾸고, 결과 후보를 탭해 사진·이름·가격을 채운다',
+  /function shopSearchRun/.test(html) && /function shopPickResult/.test(html) &&
+  /data-shop-result/.test(html) && /shopSheetImage=String\(item\.image\|\|''\)/.test(html) &&
+  /function rakutenQueries/.test(shopAi) && /KO_JA/.test(shopAi));
+check('R32 검색: 라쿠텐 사진 주소(https)는 캔버스에 그리지 않고, OCR·Gemini 는 data URL 일 때만',
+  /if\(image&&\/\^data:\/i\.test\(image\)\)/.test(html) &&
+  /\/\^data:\/i\.test\(shopSheetImage\)/.test(html));
+check('R32 검색: 키가 없으면 지어내지 않고 사전·번역·웹 검색 링크로 안전하게 폴백한다',
+  /라쿠텐 키가 없어요/.test(html) && /webservice\.rakuten\.co\.jp/.test(html) &&
+  /applicationId\(UUID\)|Application ID\(UUID\)|Application ID/.test(html));
 
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);

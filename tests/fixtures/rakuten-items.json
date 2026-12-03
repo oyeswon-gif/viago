@@ -1,0 +1,46 @@
+{
+  "GenreInformation": [],
+  "Items": [
+    {
+      "Item": {
+        "itemName": "【第2類医薬品】休足時間 18枚 貼るタイプ",
+        "itemPrice": 980,
+        "itemUrl": "https://item.rakuten.co.jp/rakuten24/sample-kyusoku/",
+        "shopName": "楽天24 ドラッグストア",
+        "mediumImageUrls": [
+          { "imageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/rakuten24/cabinet/09533068/sample-kyusoku.jpg?_ex=128x128" },
+          { "imageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/rakuten24/cabinet/09533068/sample-kyusoku_2.jpg?_ex=128x128" }
+        ],
+        "smallImageUrls": [
+          { "imageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/rakuten24/cabinet/09533068/sample-kyusoku.jpg?_ex=64x64" }
+        ],
+        "reviewAverage": 4.42,
+        "reviewCount": 1287,
+        "taxFlag": 0
+      }
+    },
+    {
+      "Item": {
+        "itemName": "休足時間 18枚 2個セット",
+        "itemPrice": "1960",
+        "itemUrl": "",
+        "shopName": "サンプル薬局",
+        "mediumImageUrls": [],
+        "smallImageUrls": [{ "imageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/sample/cabinet/a.jpg" }]
+      }
+    },
+    {
+      "Item": {
+        "itemName": "",
+        "itemPrice": 500,
+        "shopName": "名前なし"
+      }
+    }
+  ],
+  "count": 3,
+  "page": 1,
+  "pageCount": 1,
+  "hits": 3,
+  "last": 3,
+  "first": 1
+}

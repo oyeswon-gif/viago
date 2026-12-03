@@ -1075,8 +1075,7 @@ body.shop-view-active .shop-ai-bar{display:flex}
 .shop-photo-pick{background:#1c1a16;color:#fff}
 .shop-photo-clear{margin-left:6px;background:#efece3;color:#4a453b}
 .shop-photo-clear[hidden]{display:none}
-.shop-field{display:block;margin:14px 0 0}
-.shop-field>span{display:block;margin-bottom:7px;font-size:11px;font-weight:700;letter-spacing:.02em;color:#5b5549}
+.shop-field{display:block;margin:14px 0 0}.shop-field>span{display:block;margin-bottom:7px;font-size:11px;font-weight:700;letter-spacing:.02em;color:#5b5549}
 .shop-field textarea,.shop-field input{width:100%;min-height:48px;padding:12px 13px;border:1px solid var(--paper-line);border-radius:12px;
   background:#fff;color:#1c1a16;font:inherit;font-size:14px;letter-spacing:-.01em;outline:none}
 .shop-field textarea{min-height:64px;resize:vertical;line-height:1.45}
@@ -1092,6 +1091,21 @@ body.shop-view-active .shop-ai-bar{display:flex}
   color:#3f3a31;font-size:11.5px;font-weight:650;line-height:1.35;text-decoration:none;word-break:break-all}
 .shop-web-link[hidden]{display:none}
 .shop-web-link::after{content:" ↗";color:#8d8677}
+/* 제품명 검색(라쿠텐) — 한국어 이름 → 일본어 검색어 → 후보 카드 한 장 탭 */
+.shop-search{padding:14px 0 2px;border-bottom:1px solid var(--paper-line)}
+.shop-search .shop-field{margin-top:0}
+.shop-search .shop-ai-row{margin-top:10px;padding-bottom:12px}
+.shop-search-go{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:12px;background:#1c1a16;color:#fff;font-size:13px;font-weight:750}
+.shop-search-go:disabled{opacity:.55}
+.shop-search-results{display:flex;flex-direction:column;gap:2px;margin:0 0 12px;padding:4px;border:1px solid var(--paper-line);border-radius:14px;background:#fff}
+.shop-search-results[hidden]{display:none}
+.shop-result{display:flex;align-items:center;gap:11px;width:100%;min-height:64px;padding:8px;border-radius:10px;background:transparent;text-align:left;color:var(--paper-ink)}
+.shop-result:active,.shop-result:focus-visible{background:#f6f4ee}
+.shop-result-thumb{flex:0 0 auto;width:48px;height:48px;border-radius:8px;overflow:hidden;background:var(--paper-soft);display:grid;place-items:center;color:#a8a191;font-size:9px}
+.shop-result-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.shop-result-copy{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+.shop-result-copy strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;line-height:1.35;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere}
+.shop-result-copy em{font-style:normal;font-size:11px;font-weight:600;color:var(--paper-sub);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .shop-chip-group{display:flex;align-items:center;gap:10px;margin-top:14px}
 .shop-chip-label{flex:0 0 34px;font-size:11px;font-weight:700;color:#5b5549}
 .shop-chips{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 auto;min-width:0}

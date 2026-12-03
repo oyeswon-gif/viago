@@ -670,7 +670,7 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   await page.locator('#shopSheetPhotoInput').setInputFiles(FIXTURE);
   await page.waitForTimeout(800);
   await page.locator('#shopAiRunBtn').click();
-  await page.waitForTimeout(2500);
+  await page.waitForTimeout(4000);   // Gemini 4단계 실패 → 기기 OCR 폴백까지 기다린다(실측 2.4초)
   const fallbackRead = await page.evaluate(() => ({
     name: document.querySelector('#shopName').value,
     status: document.querySelector('#shopAiStatus').textContent,

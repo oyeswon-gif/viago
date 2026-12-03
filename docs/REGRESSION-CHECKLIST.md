@@ -254,12 +254,27 @@
   - 실제 일본 상품 사진(휴족시간 600×600): `휴족시간 18매(休足時間 18枚)` / 사전 예상가 ¥980 / 마츠모토키요시 — 3.5초(첫 실행 언어팩 포함).
   - 키 없이 CORS 되는 무료 검색 API 실측: 라쿠텐·Yahoo!쇼핑·価格.com HTML 은 **CORS 차단**(직접 fetch `Failed to fetch`), 라쿠텐/야후 상품 API 는 **키 필요**(`client_id or access_token is required`), Open Food/Beauty Facts 는 CORS 는 열려 있으나 **일본 상품 검색 정확도 없음**(アネッサ → Nivea). `r.jina.ai` 프록시로 라쿠텐·価格.com 마크다운을 받는 길은 **되다 안 되다 한다**(라쿠텐은 Akamai 차단 `Reference #18…`, 価格.com 은 가격 미포함). → **키 없는 제품·가격 검색은 신뢰할 수 없다**고 판단해 기본 모드는 검색하지 않고 웹 검색 링크로 넘긴다.
 
+## M32. 제품 이름만 적어도 상품 사진·엔화 가격이 자동으로 등록되지 않음 / 라쿠텐 키가 없는데 검색한 척함 (v58, 2026-12-03)
+
+- **증상**: 쇼핑 리스트에 제품을 담으려면 사진을 찍거나 이름·가격을 손으로 적어야 했다. 재원 님 요청 — "제품 이름을 검색하면 그 제품의 실제 이미지와 가격이 같이 등록되도록"(라쿠텐 무료 상품 검색 API).
+- **원인**: 앱이 정적 GitHub Pages 라 서버·키 없이는 검색할 수 없었고, 사진 OCR 경로만 있었다.
+- **규칙(검색)**: `새 쇼핑 아이템` → **제품명으로 찾기 → 이미지·가격 찾기**.
+  1. 한국어 이름은 **일본어 검색어로 바꾼다** — ① 사전 원어(`휴족시간`→`休足時間 18枚`) ② 낱말 대응표(`KO_JA`: 페이타스·시로이코이비토·자바라·노도아메 …) ③ 수량 단위(`10매`→`10枚`) ④ 사전 한국어 이름 앞부분 일치. 최대 3개 후보를 차례로 묻는다.
+  2. 라쿠텐 **새 엔드포인트 `openapi.rakuten.co.jp/ichibams/api/IchibaItem/Search/20260701`**(2026년 개편)에 `applicationId`(쿼리) + `accessKey`(**헤더**)로 요청한다. 옛 App ID 만 있으면 구 엔드포인트(`app.rakuten.co.jp/…/20220601`)로 한 번 시도한다. 사전 요청(OPTIONS)이 `access-control-allow-origin: *`·`access-control-allow-headers: accesskey` 를 허용해 정적 페이지에서 직접 호출된다(실측 12-03).
+  3. 응답은 `Items[].Item`(구)·`Items[]`(v2)·`items[]`(신) 세 모양을 모두 읽고, `mediumImageUrls[0].imageUrl` 의 `?_ex=128x128` 을 **`_ex=320x320`**(카드용)·`640`(큰 그림)으로 바꾼다. 이름 없는 상품은 버린다.
+  4. 후보(최대 6개)를 사진·이름·엔화 가격·상점으로 보여 주고, **한 장 탭하면** 상품 사진(`shopSheetImage` = 라쿠텐 https 주소) · 이름 · `itemPrice` · 매장 · 종류를 채운다. 이름은 사전이 브랜드를 알아보면 `한국어(원어)`, 아니면 무료 번역 `번역(원어)`, 그것도 안 되면 원어.
+  5. **라쿠텐 사진 주소는 캔버스에 그리지 않는다**(CORS 오염) — OCR·Gemini 로 보내는 사진은 `data:` URL 일 때만 쓴다. 키 없이/실패 시에는 지금처럼 사전·무료 번역 + `웹에서 “…” 가격 찾아보기` 로 폴백하고 **검색한 척하지 않는다**.
+  6. 오류는 문장으로: `Invalid Access Key`→키 확인, `applicationId`→ID 확인, `Authentication service error`·`REQUEST_CONTEXT`→등록한 허용 웹사이트(Origin) 확인, 429→초당 1회 한도.
+  7. 키는 **이 기기 localStorage 에만**(`journey-note-shop-rakuten-appid`·`-accesskey`), 저장소·서버로 나가지 않는다. 설정 시트 이름은 `AI · 검색 설정` 이고 라쿠텐 앱 등록(Web Application · `https://oyeswon-gif.github.io/viago/` · 허용 웹사이트 `https://oyeswon-gif.github.io`) 안내를 함께 적는다.
+- **한계**: 2026년 개편으로 액세스 키(비밀)가 필요해졌다 — 재원 님이 라쿠텐 계정으로 앱을 등록해 두 값을 넣어야 실제 검색이 켜진다. 액세스 키가 없으면 구 엔드포인트가 살아 있는 옛 App ID 에서만 동작한다(현재 신규 발급 불가).
+- **자동**: CI R32(새 엔드포인트·헤더 키·구 엔드포인트 폴백·오류 문장·한국어→일본어·`data:` 가드·무키 폴백) + `tools/ci/shop-search.test.mjs` R1~R3(검색어 5종·응답 3모양·이미지 크기·제목→사전 이름) + e2e `tests/e2e/shop-search.mjs` T1~T9(설정 저장·연결 확인·헤더 키·후보 탭→채움→카드·무키 폴백·잘못된 키·0건).
+
 ---
 
 ## 배포 절차 8단계 (모두 확인해야 "완료")
 
 1. `node tools/ci/run.mjs` 통과 (문법·껍데기·비밀키·불변식).
-2. 로컬 브라우저 검사: 390×844 · 1280×900에서 일정·이동 pill·인라인 미리보기·지도 카메라 유지 + `node tests/e2e/planb-brief.mjs`(플랜 B·전날 브리핑) + `node tests/e2e/planb-route.mjs`(플랜 B 경로) + `node tests/e2e/expenses-tab.mjs`(가계부 v2·캡처 OCR) + `node tests/e2e/map-default.mjs`(하루 지도 기본값) + `node tests/e2e/shop-tab.mjs`(쇼핑 리스트·AI 등록).
+2. 로컬 브라우저 검사: 390×844 · 1280×900에서 일정·이동 pill·인라인 미리보기·지도 카메라 유지 + `node tests/e2e/planb-brief.mjs`(플랜 B·전날 브리핑) + `node tests/e2e/planb-route.mjs`(플랜 B 경로) + `node tests/e2e/expenses-tab.mjs`(가계부 v2·캡처 OCR) + `node tests/e2e/map-default.mjs`(하루 지도 기본값) + `node tests/e2e/shop-tab.mjs`(쇼핑 리스트·AI 등록) + `node tests/e2e/shop-search.mjs`(제품명 검색→이미지·가격).
 3. 오프라인 검사: 온라인 1회 → `setOffline(true)` 재실행에서 일정·예약 메모가 그대로, 안내 문구 표시.
 4. SW `VERSION`과 `index.html`의 `?v=`를 함께 올리고 `node tools/ci/stamp.mjs --bump`로 지문 갱신. 시작 화면 그림을 다시 그렸으면 `node tools/gen-splash.mjs` 를 먼저 돌린다(그림 지문까지 다시 기록된다).
 5. `git push origin main`.
