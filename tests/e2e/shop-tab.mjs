@@ -268,15 +268,35 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   });
   rec('S9 구매 완료를 정산에 기록하면 trips[].expenses 에 쇼핑 지출이 들어간다', settle.expenses === 1 && settle.row && settle.row.amountJpy === 1300 && settle.row.category === '쇼핑' && settle.row.link, JSON.stringify(settle));
 
-  // S10 — 사진 등록
+  // S10 — 사진 등록 (오프라인 모의 OCR: 실제 CDN 없이 언어팩·해상도·사전 연결을 검증한다)
+  await page.evaluate(() => {
+    window.__ocrCalls = [];
+    window.Tesseract = {
+      createWorker: async langs => ({
+        recognize: async source => {
+          const size = await new Promise(res => { const img = new Image(); img.onload = () => res([img.naturalWidth, img.naturalHeight]); img.onerror = () => res([0, 0]); img.src = source; });
+          window.__ocrCalls.push({ langs, size });
+          return { data: { text: 'フェイタスZα 5.0\n久光製薬株式会社\n第2類医薬品\n鎮痛消炎テープ 50枚入\n希望小売価格 1.980円(税込)', tsv: '' } };
+        },
+        terminate: async () => {}
+      })
+    };
+  });
   await page.locator('#shopPhotoInput').setInputFiles(FIXTURE);
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1500);
   const photoDraft = await page.evaluate(() => {
     const preview = document.querySelector('#shopAiPreview');
     const thumb = document.querySelector('#shopAiThumb img');
-    return { shown: !preview.hidden, thumb: !!thumb, src: thumb ? thumb.getAttribute('src').slice(0, 22) : '', add: !!document.querySelector('#shopAiAdd') };
+    return { shown: !preview.hidden, thumb: !!thumb, src: thumb ? thumb.getAttribute('src').slice(0, 22) : '', add: !!document.querySelector('#shopAiAdd'), name: document.querySelector('#shopAiName')?.textContent, meta: document.querySelector('#shopAiMeta')?.textContent, calls: window.__ocrCalls || [] };
   });
-  rec('S10 사진을 고르면 하단 바에 사진 초안과 추가 버튼이 뜬다', photoDraft.shown && photoDraft.thumb && photoDraft.src.startsWith('data:image/jpeg') && photoDraft.add, JSON.stringify(photoDraft));
+  rec('S10 사진을 고르면 하단 바에 사진 초안과 추가 버튼이 뜬다', photoDraft.shown && photoDraft.thumb && photoDraft.src.startsWith('data:image/jpeg') && photoDraft.add, JSON.stringify({ ...photoDraft, calls: photoDraft.calls.length }));
+  rec('S10a 사진 글자 읽기는 360px 썸네일이 아니라 긴 변 1400px 이상 원본으로 넘긴다',
+    photoDraft.calls.length === 1 && Math.max(...photoDraft.calls[0].size) >= 1400 && Math.min(...photoDraft.calls[0].size) > 360,
+    JSON.stringify(photoDraft.calls.map(c => c.size)));
+  rec('S10b 사진 글자 읽기 언어팩이 한·일·중(간체·번체)·영이다', photoDraft.calls[0]?.langs === 'kor+jpn+chi_sim+chi_tra+eng', String(photoDraft.calls[0]?.langs));
+  rec('S10c 사진에서 읽은 일본어 상품명을 사전으로 한국어 이름·예상가로 정리한다',
+    /히사미츠 페이타스 50매/.test(photoDraft.name || '') && photoDraft.meta.includes('¥1,980') && photoDraft.meta.includes('마츠모토키요시'),
+    `${photoDraft.name} · ${photoDraft.meta}`);
   await page.locator('#shopAiAdd').click();
   await page.waitForTimeout(700);
   const photoItem = await page.evaluate(() => {
@@ -285,8 +305,8 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
     const img = [...document.querySelectorAll('#shopGrid .shop-card img')].pop();
     return { image: String(item.image || '').slice(0, 22), chars: String(item.image || '').length, cards: trip.shopping.length, rendered: !!img, bar: document.querySelector('#shopAiEntry').hidden };
   });
-  rec('S10b 사진이 작은 JPEG dataURL 로 저장되고 카드에 그려진다', photoItem.image.startsWith('data:image/jpeg') && photoItem.chars > 1000 && photoItem.chars < 120000 && photoItem.cards === 3 && photoItem.rendered, JSON.stringify(photoItem));
-  rec('S10c 추가 뒤 하단 바는 다시 입력 상태로 돌아간다', photoItem.bar === false, String(photoItem.bar));
+  rec('S10d 사진이 작은 JPEG dataURL 로 저장되고 카드에 그려진다', photoItem.image.startsWith('data:image/jpeg') && photoItem.chars > 1000 && photoItem.chars < 120000 && photoItem.cards === 3 && photoItem.rendered, JSON.stringify(photoItem));
+  rec('S10e 추가 뒤 하단 바는 다시 입력 상태로 돌아간다', photoItem.bar === false, String(photoItem.bar));
 
   // S11 — 삭제(두 번 확인)
   await page.locator('.shop-card').last().click();

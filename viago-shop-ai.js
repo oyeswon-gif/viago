@@ -32,6 +32,8 @@
     { re: /로프트|loft/i, name: '로프트', category: '기타' },
     { re: /도큐핸즈|도큐\s*핸즈|hands/i, name: '도큐핸즈', category: '기타' },
     { re: /무인양품|무지|無印/i, name: '무인양품', category: '기타' },
+    { re: /빅카메라|ビックカメラ|bic\s*camera/i, name: '빅카메라', category: '기타' },
+    { re: /요도바시|ヨドバシ|yodobashi/i, name: '요도바시', category: '기타' },
     { re: /유니클로|ユニクロ|uniqlo/i, name: '유니클로', category: '기타' },
     { re: /나고야\s*역|名古屋駅/i, name: '나고야역', category: '기념품' },
     { re: /나고야\s*공항|츄부\s*국제공항|セントレア/i, name: '나고야 공항', category: '기념품' },
@@ -43,7 +45,10 @@
 
   // 상품 사전 — 이름이 걸리면 예상 엔화·추천 매장·카테고리를 채운다(가격을 모를 때만).
   var CATALOG = [
-    { re: /페이타스|フェイタス|패이타스/i, name: '히사미츠 페이타스 50매', priceJpy: 1980, store: '마츠모토키요시', category: '드럭' },
+    { re: /페이타스|フェイタス|패이타스|ヒサミツ|久光|feitas/i, name: '히사미츠 페이타스 50매', priceJpy: 1980, store: '마츠모토키요시', category: '드럭' },
+    { re: /ロキソニン|록소닌|로키소닌/i, name: '록소닌 테이프 7매', priceJpy: 980, category: '드럭' },
+    { re: /休足時間|휴족시간/i, name: '휴족시간 18매', priceJpy: 1200, category: '드럭' },
+    { re: /龍角散|龙角散|용각산/i, name: '용각산 과립', priceJpy: 800, category: '드럭' },
     { re: /시로이코이비토|しろいこいびと/i, name: '시로이코이비토 8개입', priceJpy: 1300, category: '기념품' },
     { re: /에비센|えびせん|에비센베이/i, name: '에비센', priceJpy: 1000, category: '기념품' },
     { re: /넥타이|ネクタイ/i, name: '넥타이', priceJpy: 37400, category: '백화점' },
@@ -61,16 +66,45 @@
   ];
 
   var CAT_HINTS = [
-    ['드럭', /드럭|약국|의약|화장품|립|선크림|비타민|콘택트|페이타스|마스크|상비약|히사미츠|마츠모토키요시|다이코쿠|스기\s*약/i],
+    ['드럭', /드럭|약국|의약|화장품|립|선크림|비타민|콘택트|페이타스|마스크|상비약|히사미츠|마츠모토키요시|다이코쿠|스기\s*약|医薬品|药品|藥品|化粧品|ドラッグ/i],
     ['편의점', /편의점|로손|세븐|패밀리마트|훼미리마트|lawson|famima/i],
     ['백화점', /백화점|미츠코시|미쓰코시|다카시마야|타카시마야|파르코|parco|미드랜드|루이비통|명품|넥타이|화장품\s*코너/i],
     ['기념품', /기념품|오미야게|시로이코이비토|에비센|하루|도장|엽서|마그넷|자석|과자|오카시/i]
   ];
 
   function num(value) {
-    var cleaned = String(value == null ? '' : value).replace(/[^0-9.]/g, '');
-    var n = Number(cleaned);
+    var raw = String(value == null ? '' : value).replace(/[^0-9.,']/g, '').replace(/'/g, '');
+    if (!raw) return 0;
+    // 일본 가격표는 천 단위를 `1,980` 으로도 `1.980` 으로도 찍는다 — `1.980` 을 1.98엔으로 읽으면 안 된다.
+    if (/^\d{1,3}(?:[.,]\d{3})+$/.test(raw)) raw = raw.replace(/[.,]/g, '');
+    else if (raw.indexOf(',') >= 0) raw = raw.replace(/,/g, '');
+    else raw = raw.replace(/\.(?=\d{3}$)/, '');
+    var n = Number(raw);
     return Number.isFinite(n) ? n : 0;
+  }
+  // Tesseract 이 작은 글씨에서 쏟아 내는 잡음(`i AEN! ig ny`, `aa EI`)을 걸러 낸다.
+  function noisy(text) {
+    var s = String(text == null ? '' : text).trim();
+    if (!s) return true;
+    var letters = (s.match(/[0-9A-Za-z\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]/g) || []).length;
+    var symbols = (s.match(/[^0-9A-Za-z\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3\s]/g) || []).length;
+    if (letters < 2) return true;
+    if (symbols / (letters + symbols) > 0.15) return true;
+    var words = s.split(/\s+/).filter(Boolean);
+    var short = words.filter(function (word) { return word.replace(/[^0-9A-Za-z\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]/g, '').length <= 2; }).length;
+    if (words.length >= 3 && short >= Math.ceil(words.length / 2)) return true;
+    return words.every(function (word) { return word.replace(/[^0-9A-Za-z\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]/g, '').length <= 2; });
+  }
+  // 사진 이름 후보 점수 — 짧은 한자·가나·한글 낱말이 상품명, `净含量 150g`·`50枚入` 같은 규격줄은 뒤로 보낸다.
+  function nameScore(seg) {
+    var s = String(seg == null ? '' : seg);
+    var cjk = (s.match(/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]/g) || []).length;
+    var latin = (s.match(/[A-Za-z]/g) || []).length;
+    var digits = (s.match(/[0-9]/g) || []).length;
+    var score = cjk * 2 + latin + Math.min(digits, 4) * 0.2;
+    if (/含量|容量|净重|淨重|規格|规格|数量|數量|사이즈|중량|용량|^(?:\d+\s*)?(?:枚|매|개|입|入)|\dg\b|\dml\b/i.test(s)) score -= 3;
+    if (findStore(s)) score -= 4;   // 매장 이름 줄(빅카메라·ドンキホーテ)은 상품명이 아니다
+    return score;
   }
   function clean(value, max) {
     var out = String(value == null ? '' : value)
@@ -111,7 +145,7 @@
   /**
    * 자유 문장 → 쇼핑 아이템 초안.
    * @param {string} input  예: "히사미츠 페이타스 50매 · 1,980엔 · 마츠모토키요시 사카에 · 주희"
-   * @param {{rate?:number, owner?:string}} options
+   * @param {{rate?:number, owner?:string, ocr?:boolean}} options  ocr=true 면 사진에서 읽은 글자로 보고 잡음 조각을 빼며 사전 이름을 우선한다
    * @returns {{name:string,priceJpy:number,priceFrom:string,store:string,category:string,owner:string,note:string,source:string}}
    */
   function parseShopText(input, options) {
@@ -194,7 +228,8 @@
       if (!result.store && catalog.store) result.store = catalog.store;
     }
 
-    // 6) 이름 — 남은 조각 중 가장 긴 것, 나머지는 메모
+    // 6) 이름 — 남은 조각 중 가장 긴 것, 나머지는 메모.
+    //    사진에서 읽은 글자(ocr)는 잡음 조각(`i AEN! ig ny`)을 빼고, 사전에 걸린 상품이면 사전 이름을 쓴다.
     var CAT_WORDS = /^(?:전체|백화점|드럭|드러그|편의점|기념품|기타|선물)$/;
     segments = segments.map(function (seg) {
       var kept = seg.split(/\s+/).filter(function (w, i, all) { return !(all.length > 1 && CAT_WORDS.test(w)); }).join(' ');
@@ -203,11 +238,22 @@
         .replace(/^(?:구매|사기)\s*/, '')
         .replace(/^(?:에서|에|으로|로|의)\s+/, ''));
     }).filter(Boolean);
-    if (segments.length) {
-      var sorted = segments.slice().sort(function (a, b2) { return b2.length - a.length; });
-      result.name = clean(sorted[0], 60);
-      result.note = clean(sorted.slice(1).join(' · '), 80);
+    var usable = opts.ocr ? segments.filter(function (seg) { return !noisy(seg); }) : segments;
+    if (catalog && opts.ocr) {
+      result.name = catalog.name;
+      var extra = usable.filter(function (seg) { return !catalog.re.test(seg); });
+      if (extra.length) result.note = clean(extra.join(' · '), 80);
+    } else if (usable.length) {
+      // 점수가 비슷하면 사진 위쪽(먼저 나온) 줄을 상품명으로 본다 — 상표가 보통 맨 위에 있다.
+      var ranked = usable.map(function (seg, order) { return { seg: seg, score: nameScore(seg), order: order }; });
+      ranked.sort(function (a, b2) {
+        if (Math.abs(b2.score - a.score) > 0.5) return b2.score - a.score;
+        return a.order - b2.order;
+      });
+      result.name = clean(ranked[0].seg, 60);
+      result.note = clean(ranked.slice(1).map(function (entry) { return entry.seg; }).join(' · '), 80);
     }
+    if (result.note && noisy(result.note)) result.note = '';
     if (!result.name) result.name = catalog ? catalog.name : (result.store || '새 쇼핑 아이템');
     // 수량이 이름 앞뒤에 떨어져 있으면 이름에 붙인다(예: "페이타스" + "50매")
     return result;
@@ -229,6 +275,7 @@
     CATALOG: CATALOG,
     parseShopText: parseShopText,
     parseShopPrice: parseShopPrice,
-    shopItemLine: shopItemLine
+    shopItemLine: shopItemLine,
+    noisy: noisy
   };
 });

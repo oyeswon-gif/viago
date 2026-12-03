@@ -200,8 +200,8 @@ check('R26 쇼핑: 하단 플로팅 AI 등록 바(사진으로 등록 / AI 정�
 check('R26 쇼핑: AI 정리는 기기 안 규칙 파일 + 선택적 Gemini(키는 localStorage 에만)',
   /viago-shop-ai\.js/.test(sw) && /parseShopText/.test(shopAi) && /shopGemini\(/.test(html) &&
   /const SHOP_AI_KEY='journey-note-shop-ai-key'/.test(html) && /localStorage\.setItem\(SHOP_AI_KEY/.test(html) && !/AIza/.test(shopAi));
-check('R26 쇼핑: 사진은 기기에서 줄이고(360px) 서버로 보내지 않는다 — Firestore 용량 상한',
-  /function shopFileToDataUrl/.test(html) && /shopResize\(String\(reader\.result\|\|''\),360/.test(html) && /SHOP_PHOTO_BUDGET=520000/.test(html) && /shopImageChars\(\)/.test(html));
+check('R26 쇼핑: 사진은 기기에서 두 벌(목록 썸네일 360px · 글자 읽기 1600px)로 줄이고 서버로 보내지 않는다 — Firestore 용량 상한',
+  /function shopPhotoSources/.test(html) && /SHOP_THUMB_EDGE=360,SHOP_OCR_EDGE=1600/.test(html) && /shopResize\(source,SHOP_THUMB_EDGE,0\.62\)/.test(html) && /shopResize\(source,SHOP_OCR_EDGE,0\.92\)/.test(html) && /SHOP_PHOTO_BUDGET=520000/.test(html) && /shopImageChars\(\)/.test(html));
 check('R26 쇼핑: 구매 완료 → 정산 기록은 선택(기본 꺼짐)이고 지출 구조에 shopItemId 만 붙인다',
   /id="shopSettle"/.test(html) && /settleExpense:!!seed\.settleExpense/.test(html) && /expense-shop-/.test(html) && /category:'쇼핑',createdAt:new Date\(\)\.toISOString\(\),shopItemId:item\.id/.test(html));
 check('R26 쇼핑: 터치 타겟 44px·시트 44px 닫기',
@@ -218,6 +218,19 @@ check('R27 쇼핑: 사진 버튼이 각 file input 을 열고 라벨은 선택·
   /#shopPhotoPick'\)\?\.addEventListener\('click',\(\)=>\$\('#shopSheetPhotoInput'\)\?\.click\(\)\)/.test(html) &&
   /#shopPhotoBox'\)\?\.addEventListener\('click',\(\)=>\$\('#shopSheetPhotoInput'\)\?\.click\(\)\)/.test(html) &&
   /사진 선택 · 촬영/.test(html));
+
+// R28 — OCR 다국어(한·일·중 간체·번체·영) + 쇼핑 사진은 썸네일이 아니라 고해상도로 읽는다 (M28, 12-03 제보)
+const ocrJs = read('viago-expense-ocr.js');
+check('R28 OCR: 언어팩이 한국어·일본어·중국어(간체·번체)·영어를 함께 읽는다',
+  /OCR_LANGS_ALL='kor\+jpn\+chi_sim\+chi_tra\+eng'/.test(html) && /CAPTURE_LANG_MULTI=OCR_LANGS_ALL/.test(html) && /CAPTURE_LANG_PRIMARY='kor\+eng'/.test(html));
+check('R28 OCR: 일본어·중국어 글자가 보이면 다국어 팩으로 다시 읽고 나은 쪽을 쓴다',
+  /function captureNeedsMultiScript[\s\S]{0,320}\[\\u3040-\\u30ff/.test(html) && /captureRecognize\(source,CAPTURE_LANG_MULTI\)/.test(html) && /captureScore\(second,parsedSecond\)>captureScore/.test(html));
+check('R28 쇼핑: 사진에서 글자를 읽을 때는 360px 썸네일이 아니라 1600px 원본을 넘긴다',
+  /shopPhotoText\(shopSheetOcr\|\|shopSheetImage\)/.test(html) && /const record=await captureRecognize\(source,OCR_LANGS_ALL\)/.test(html) && /shopPhotoText\(ocr\)/.test(html));
+check('R28 사전: フェイタス·ヒサミツ·久光 표기와 1.980엔 가격 표기를 읽는다',
+  /페\uc774타스\|フェイタス\|패이타스\|ヒサミツ\|久光\|feitas/.test(shopAi) && /히사미츠 페이타스 50매/.test(shopAi) && /\[.,\]\\d\{3\}/.test(shopAi));
+check('R28 영수증: 중국어 영수증 신호(合计·小计·发票·找零)와 카테고리 낱말을 인식한다',
+  /合\\s\*计/.test(ocrJs) && /小\\s\*计/.test(ocrJs) && /发\\s\*票/.test(ocrJs) && /找\\s\*零/.test(ocrJs) && /药妆/.test(ocrJs));
 
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);
