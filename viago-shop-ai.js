@@ -18,7 +18,7 @@
 //     사진에서 읽힌 원어 줄 + 번역만 내보낸다. 틀린 이름보다 '못 읽었다'가 낫다.
 //   · fuzzy(오인식 허용) 비교는 4글자 이상 브랜드에만, 한 줄 안에서만, 0.80 이상일 때만 한다.
 //     v45 는 3글자 이름(`マスク`)까지 긴 글 전체를 창으로 밀어 비교해 3/4만 맞아도 붙었다.
-var SHOP_AI_VERSION = 'v52';
+var SHOP_AI_VERSION = 'v53';
 
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
