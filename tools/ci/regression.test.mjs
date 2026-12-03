@@ -226,11 +226,32 @@ check('R28 OCR: 언어팩이 한국어·일본어·중국어(간체·번체)·�
 check('R28 OCR: 일본어·중국어 글자가 보이면 다국어 팩으로 다시 읽고 나은 쪽을 쓴다',
   /function captureNeedsMultiScript[\s\S]{0,320}\[\\u3040-\\u30ff/.test(html) && /captureRecognize\(source,CAPTURE_LANG_MULTI\)/.test(html) && /captureScore\(second,parsedSecond\)>captureScore/.test(html));
 check('R28 쇼핑: 사진에서 글자를 읽을 때는 360px 썸네일이 아니라 1600px 원본을 넘긴다',
-  /shopPhotoText\(shopSheetOcr\|\|shopSheetImage\)/.test(html) && /const record=await captureRecognize\(source,OCR_LANGS_ALL\)/.test(html) && /shopPhotoText\(ocr\)/.test(html));
+  /shopPhotoText\(shopSheetOcr\|\|shopSheetImage/.test(html) && /ocrReadTurns\(source,\{lang:OCR_LANGS_ALL/.test(html) && /shopPhotoText\(ocr\)/.test(html));
 check('R28 사전: フェイタス·ヒサミツ·久光 표기와 1.980엔 가격 표기를 읽는다',
-  /페\uc774타스\|フェイタス\|패이타스\|ヒサミツ\|久光\|feitas/.test(shopAi) && /히사미츠 페이타스 50매/.test(shopAi) && /\[.,\]\\d\{3\}/.test(shopAi));
+  /페이타스\|フェイタ\|패이타스\|ヒサミツ\|久光\|feitas/.test(shopAi) && /히사미츠 페이타스 50매/.test(shopAi) && /\[.,\]\\d\{3\}/.test(shopAi));
 check('R28 영수증: 중국어 영수증 신호(合计·小计·发票·找零)와 카테고리 낱말을 인식한다',
   /合\\s\*计/.test(ocrJs) && /小\\s\*计/.test(ocrJs) && /发\\s\*票/.test(ocrJs) && /找\\s\*零/.test(ocrJs) && /药妆/.test(ocrJs));
+
+// R29 — 돌아간 사진·반사광 OCR 폴백 + 빈 결과를 성공으로 말하지 않는다 + Gemini 3 모델 (M29, 12-03 제보)
+check('R29 OCR: 0°가 안 읽히면 90°·270°·180°·대비 강조 순으로 돌려 가며 읽는다',
+  /const OCR_TURN_ORDER=\[0,90,270,180\]/.test(html) && /async function ocrReadTurns/.test(html) &&
+  /function ocrBoostContrast/.test(html) && /if\(contrast\)ocrBoostContrast\(context,width,height\)/.test(html) &&
+  /context\.rotate\(rotate\*Math\.PI\/180\)/.test(html) && /if\(record\.points>=goodEnough\)return/.test(html));
+check('R29 OCR: PSM 은 매번 명시(라벨 사진은 SPARSE 11·영수증·화면은 3)해 워커에 남은 설정이 섞이지 않는다',
+  /OCR_PSM_AUTO='6',OCR_PSM_SPARSE='11'/.test(html) && /await worker\.setParameters\(\{tessedit_pageseg_mode:String\(opts\.psm\|\|OCR_PSM_AUTO\)\}\)/.test(html) &&
+  /fallbackPsm:OCR_PSM_SPARSE/.test(html));
+check('R29 쇼핑: 읽어 낸 값이 하나도 없으면 성공 문구 대신 정직한 안내를 띄운다',
+  /const filled=!!\(String\(out\.name\|\|''\)\.trim\(\)\|\|Number\(out\.priceJpy\)>0\|\|String\(out\.store\|\|''\)\.trim\(\)\)/.test(html) &&
+  /사진에서 글자를 찾지 못했어요\. 정면으로 다시 찍거나 상품명·가격을 간단히 적어 주세요\./.test(html) &&
+  /if\(!filled\)\{[^]{0,400}return;/.test(html));
+
+check('R29 쇼핑: 규칙 파서는 껍데기 이름(`새 쇼핑 아이템`)을 채우지 않고 filled 로 알린다',
+  /result\.filled = !!/.test(shopAi) && /if \(!result\.name\) result\.name = catalog \? catalog\.name : \(result\.store \|\| ''\)/.test(shopAi));
+check('R29 쇼핑: 플로팅 바도 빈 결과를 정직하게 알린다',
+  /shopDraft=\{\.\.\.shopDraft,empty:true\}/.test(html) && /사진에서 글자를 찾지 못했어요':'사진에서 정리하는 중…'/.test(html));
+check('R29 Gemini: 폐기된 2.5-flash 대신 3.8-flash + 3.5-flash-lite 폴백, 3 계열에서 폐기된 temperature 를 보내지 않는다',
+  /SHOP_GEMINI_MODEL='gemini-3\.8-flash'/.test(html) && /SHOP_GEMINI_FALLBACK='gemini-3\.5-flash-lite'/.test(html) &&
+  /shopGeminiRequest\(SHOP_GEMINI_FALLBACK,key,parts\)/.test(html) && !/temperature:/.test(html) && !/SHOP_GEMINI_MODEL='gemini-2\.5/.test(html));
 
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);

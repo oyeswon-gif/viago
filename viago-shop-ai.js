@@ -45,7 +45,7 @@
 
   // 상품 사전 — 이름이 걸리면 예상 엔화·추천 매장·카테고리를 채운다(가격을 모를 때만).
   var CATALOG = [
-    { re: /페이타스|フェイタス|패이타스|ヒサミツ|久光|feitas/i, name: '히사미츠 페이타스 50매', priceJpy: 1980, store: '마츠모토키요시', category: '드럭' },
+    { re: /페이타스|フェイタ|패이타스|ヒサミツ|久光|feitas/i, name: '히사미츠 페이타스 50매', priceJpy: 1980, store: '마츠모토키요시', category: '드럭' },
     { re: /ロキソニン|록소닌|로키소닌/i, name: '록소닌 테이프 7매', priceJpy: 980, category: '드럭' },
     { re: /休足時間|휴족시간/i, name: '휴족시간 18매', priceJpy: 1200, category: '드럭' },
     { re: /龍角散|龙角散|용각산/i, name: '용각산 과립', priceJpy: 800, category: '드럭' },
@@ -66,7 +66,7 @@
   ];
 
   var CAT_HINTS = [
-    ['드럭', /드럭|약국|의약|화장품|립|선크림|비타민|콘택트|페이타스|마스크|상비약|히사미츠|마츠모토키요시|다이코쿠|스기\s*약|医薬品|药品|藥品|化粧品|ドラッグ/i],
+    ['드럭', /드럭|약국|의약|화장품|립|선크림|비타민|콘택트|페이타스|フェイタ|마스크|상비약|히사미츠|마츠모토키요시|다이코쿠|스기\s*약|医薬品|药品|藥品|化粧品|ドラッグ/i],
     ['편의점', /편의점|로손|세븐|패밀리마트|훼미리마트|lawson|famima/i],
     ['백화점', /백화점|미츠코시|미쓰코시|다카시마야|타카시마야|파르코|parco|미드랜드|루이비통|명품|넥타이|화장품\s*코너/i],
     ['기념품', /기념품|오미야게|시로이코이비토|에비센|하루|도장|엽서|마그넷|자석|과자|오카시/i]
@@ -240,9 +240,9 @@
     }).filter(Boolean);
     var usable = opts.ocr ? segments.filter(function (seg) { return !noisy(seg); }) : segments;
     if (catalog && opts.ocr) {
+      // 사진에서 사전 상품이 확인되면 이름·가격·매장은 사전이 정본이다.
+      //   남은 줄(용량·효능·규격)은 OCR 잡음이 섞여 메모를 어지럽히므로 넣지 않는다.
       result.name = catalog.name;
-      var extra = usable.filter(function (seg) { return !catalog.re.test(seg); });
-      if (extra.length) result.note = clean(extra.join(' · '), 80);
     } else if (usable.length) {
       // 점수가 비슷하면 사진 위쪽(먼저 나온) 줄을 상품명으로 본다 — 상표가 보통 맨 위에 있다.
       var ranked = usable.map(function (seg, order) { return { seg: seg, score: nameScore(seg), order: order }; });
@@ -254,8 +254,14 @@
       result.note = clean(ranked.slice(1).map(function (entry) { return entry.seg; }).join(' · '), 80);
     }
     if (result.note && noisy(result.note)) result.note = '';
-    if (!result.name) result.name = catalog ? catalog.name : (result.store || '새 쇼핑 아이템');
-    // 수량이 이름 앞뒤에 떨어져 있으면 이름에 붙인다(예: "페이타스" + "50매")
+    // 사진에서 읽은 이름이 짧은 라틴 잡음(`Pal`, `LOK`)뿐이면 이름으로 쓰지 않는다.
+    //   일본 상품 라벨은 한자·가나가 있고, 짧은 라틴 조각은 거의 OCR 잡음이다(실측).
+    if (opts.ocr && result.name && !/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7a3]/.test(result.name) && result.name.replace(/\s+/g, '').length <= 4) result.name = catalog ? catalog.name : '';
+    // 이름이 비면 사전 이름·매장 이름까지만 채운다. `새 쇼핑 아이템` 같은 껍데기 이름을 넣으면
+    //   화면이 "채웠다"고 착각해 빈 값인데도 `AI가 채운 값이에요`를 띄운다(12-03 제보).
+    //   filled 는 화면이 정말 무언가를 뽑았는지 판단하는 값이다.
+    if (!result.name) result.name = catalog ? catalog.name : (result.store || '');
+    result.filled = !!(result.name || result.priceJpy > 0 || result.store);
     return result;
   }
 

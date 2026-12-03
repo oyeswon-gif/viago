@@ -7,14 +7,14 @@
   <!-- 2026-11-16 v34: iOS 시작 화면(apple-touch-startup-image) 7종을 #launchCover 와 같은 그림(새 지구본 아이콘 + VIAGO + 함께 떠나는 여행)으로 다시 만들어 연결했다.
        v32 에서 링크를 걷어낸 뒤 홈 화면에서 앱을 누르면 iOS 가 예전 파란 화살표 스플래시를 0.5초 먼저 띄웠다(재원 님 제보).
        그림은 tools/gen-splash.mjs 로 journey-design.css 의 #launchCover 규칙 그대로 3배 해상도로 다시 그린다. -->
-  <link rel="apple-touch-startup-image" href="./splash/375x812.png?v=89" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/390x844.png?v=89" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/393x852.png?v=89" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/402x874.png?v=89" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=89" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=89" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/430x932.png?v=89" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/440x956.png?v=89" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/375x812.png?v=90" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/390x844.png?v=90" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/393x852.png?v=90" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/402x874.png?v=90" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=90" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=90" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/430x932.png?v=90" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/440x956.png?v=90" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -24,11 +24,11 @@
   <meta name="color-scheme" content="light" />
   <meta name="format-detection" content="telephone=no,date=no,address=no" />
   <!-- 2026-11-16 v30: 하단 탭 '지도' → '정산' (정산·가계부 탭). 지도 패널·setView('map')은 그대로 두고 일정 탭의 전체 동선으로 들어간다 -->
-  <link rel="manifest" href="./manifest.webmanifest?v=89" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./app-icon-180.png?v=89" />
-  <link rel="icon" href="./app-icon.svg?v=89" type="image/svg+xml" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./app-icon-32.png?v=89" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png?v=89" />
+  <link rel="manifest" href="./manifest.webmanifest?v=90" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./app-icon-180.png?v=90" />
+  <link rel="icon" href="./app-icon.svg?v=90" type="image/svg+xml" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./app-icon-32.png?v=90" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png?v=90" />
 
   <meta name="description" content="지인들과 함께 일정을 정리하고 Google 지도로 바로 길찾는 개인 여행 앱" />
   <title>viago</title>
@@ -143,7 +143,7 @@
       </div>
     </header>
 
-    <div id="launchCover" aria-hidden="true"><div class="launch-logo"><img class="launch-mark" src="./app-icon-180.png?v=89" alt="" width="72" height="72" decoding="async" /><strong>VIAGO</strong><span>함께 떠나는 여행</span></div></div>
+    <div id="launchCover" aria-hidden="true"><div class="launch-logo"><img class="launch-mark" src="./app-icon-180.png?v=90" alt="" width="72" height="72" decoding="async" /><strong>VIAGO</strong><span>함께 떠나는 여행</span></div></div>
     <div id="bootState"><div id="bootMessage" role="status">저장된 여행을 확인하고 있어요.</div><form id="inviteRecovery" hidden><label for="recoveryLink">받은 전체 초대 링크</label><input id="recoveryLink" type="url" required autocomplete="off" placeholder="https://…/viago/#invite=…" style="width:100%;min-width:0;margin:12px 0;padding:14px;border:1px solid #dce2e8;border-radius:12px"><button class="confirm" style="width:100%" type="submit">초대 링크로 여행 열기</button><p id="recoveryError" role="alert"></p></form></div>
     <section class="trip-head">
       <div class="eyebrow-row"><div class="eyebrow" id="tripDday">D-86</div><button class="trip-change" id="tripPickerBtn">여행 변경</button></div>
@@ -431,11 +431,11 @@
     </div>
   </div>
 <script>window.VIAGO_BUILD={"projectId":"wedding-ring-app-810cd","firebaseApiKey":"AIzaSyAsuMM6ABQG8oGF06gSLj8-2w9NotH6Edg","roomCode":"v1-06e9cc03c400af45d41def7c87d05628"};</script>
-  <script src="./journey-sync.js?v=89"></script>
-  <script src="./viago-auth-client.js?v=89"></script>
-  <script src="./viago-auth-firebase.js?v=89"></script>
-  <script src="./viago-expense-ocr.js?v=89"></script>
-  <script src="./viago-shop-ai.js?v=89"></script>
+  <script src="./journey-sync.js?v=90"></script>
+  <script src="./viago-auth-client.js?v=90"></script>
+  <script src="./viago-auth-firebase.js?v=90"></script>
+  <script src="./viago-expense-ocr.js?v=90"></script>
+  <script src="./viago-shop-ai.js?v=90"></script>
   <script>
     const initialDays=[
       {date:'',dow:'',title:'새 여행',summary:'',places:[]}
@@ -2382,15 +2382,114 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         try{worker&&worker.terminate().catch(()=>{})}catch(e){}
       });
     }
+    // ── OCR 공용 읽기: 방향·대비 폴백 (v44) ────────────────────────────────────────
+    //   사진이 90° 돌아가 있거나(봉투·영수증을 눕혀 찍음) 은박·조명 반사가 세면 기본 PSM·원본 그대로는
+    //   글자가 거의 나오지 않는다. 12-03 재원 님 페이타스 봉투가 그랬다 — 값은 하나도 안 채워지고
+    //   `AI가 채운 값이에요`만 떴다.
+    //   실측(같은 구도 1600px 합성 + 반사광): 0° = 유효 낱말 0 → 90°+대비 강조+PSM 11 =
+    //   `フェイタ / Z5.0 / 10枚 / 980円 / 久光製薬` → 파서가 가격·사전 이름을 채운다.
+    //   순서: ① 0° 원본 ② 90° ③ 270° ④ 180°(회전본은 그레이스케일+대비 강조) ⑤ 0° 대비 강조.
+    //   각 결과를 화면의 파서로 점수화해 가장 많이 채우는 쪽을 쓰고, 기준 점수를 넘으면 바로 끝낸다(네 방향을 다 돌리지 않는다).
+    // 6=tesseract.js 기본값(한 덩어리 문서 — 영수증·화면의 줄·열 정렬이 유지된다) · 11=라벨처럼 글자가 흩어진 사진.
+    //   기본값이 6 이라 예전 코드는 PSM 을 건드리지 않았고, 3 으로 바꾸면 정산 화면의 금액·잔액 줄이 흩어져 파싱이 깨졌다(실측).
+    const OCR_PSM_AUTO='6',OCR_PSM_SPARSE='11';
+    const OCR_TURN_ORDER=[0,90,270,180];
+    // 회전본은 긴 변 2200px 까지 키워 읽는다. 1600px 그대로는 같은 사진에서 `フェイタ·10枚·980円`을 놓쳤고,
+    //   1.375~2배로 키우면 읽었다(실측). 큰 사진은 그대로 두고 작은 사진만 키운다(최대 3배).
+    const OCR_TURN_EDGE=2200,OCR_TURN_MAX_SCALE=3;
+    function ocrLoadImage(source){
+      return new Promise((resolve,reject)=>{
+        const image=new Image();
+        image.onload=()=>resolve(image);
+        image.onerror=()=>reject(new Error('사진을 읽지 못했어요'));
+        image.src=source;
+      });
+    }
+    // 그레이스케일 + 2%~98% 분위 스트레치 — 반사광·그림자로 뭉개진 글자를 살린다.
+    function ocrBoostContrast(context,width,height){
+      const frame=context.getImageData(0,0,width,height),data=frame.data,hist=new Uint32Array(256);
+      for(let i=0;i<data.length;i+=4){
+        const gray=(data[i]*299+data[i+1]*587+data[i+2]*114)/1000;
+        data[i]=data[i+1]=data[i+2]=gray;
+        hist[gray|0]+=1;
+      }
+      const total=Math.max(1,data.length/4);
+      let low=0,high=255,acc=0;
+      for(let v=0;v<256;v+=1){acc+=hist[v];if(acc>total*0.02){low=v;break}}
+      acc=0;
+      for(let v=255;v>=0;v-=1){acc+=hist[v];if(acc>total*0.02){high=v;break}}
+      const span=Math.max(1,high-low);
+      for(let i=0;i<data.length;i+=4){
+        const value=Math.max(0,Math.min(255,Math.round((data[i]-low)*255/span)));
+        data[i]=data[i+1]=data[i+2]=value;
+      }
+      context.putImageData(frame,0,0);
+    }
+    function ocrCanvasSource(image,rotate,contrast,scaleTo){
+      const swap=rotate%180!==0;
+      const rawWidth=swap?image.naturalHeight:image.naturalWidth,rawHeight=swap?image.naturalWidth:image.naturalHeight;
+      const target=Number(scaleTo)>0?Number(scaleTo):0;
+      const scale=target?Math.min(OCR_TURN_MAX_SCALE,Math.max(1,target/Math.max(1,rawWidth,rawHeight))):1;
+      const width=Math.max(1,Math.round(rawWidth*scale)),height=Math.max(1,Math.round(rawHeight*scale));
+      const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
+      const context=canvas.getContext('2d');
+      context.fillStyle='#fff';context.fillRect(0,0,width,height);
+      if('imageSmoothingEnabled' in context){context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high'}
+      context.translate(width/2,height/2);
+      context.rotate(rotate*Math.PI/180);
+      // 회전한 좌표계에서 그리므로 그림은 원본 비율 그대로 그린다. 캔버스 크기(width/height)만 바뀐다.
+      //   (돌린 캔버스 크기로 그리면 그림이 1.33배늘어나 글자가 찌그러져 OCR 이 거의 안 읽는다 — 실측에서 잡음)
+      context.drawImage(image,-image.naturalWidth*scale/2,-image.naturalHeight*scale/2,image.naturalWidth*scale,image.naturalHeight*scale);
+      context.setTransform(1,0,0,1,0,0);
+      if(contrast)ocrBoostContrast(context,width,height);
+      return canvas;
+    }
     // 사진 한 장 읽기 — 글자·단어 좌표(TSV)·평균 신뢰도를 함께 돌려준다.
-    async function captureRecognize(source,lang){
+    //   options.psm 으로 배치를 고른다. PSM 은 워커에 남으므로 매번 명시해 다른 화면의 읽기 방식이 섞이지 않게 한다.
+    async function captureRecognize(source,lang,options){
+      const opts=options||{};
       const worker=await captureWorker(lang);
-      const result=await worker.recognize(source,{},{text:true,tsv:true});
+      await worker.setParameters({tessedit_pageseg_mode:String(opts.psm||OCR_PSM_AUTO)});
+      // 캔버스를 그대로 넘기면 tesseract 가 PNG 로 바꾸며 해상도 추정이 달라져 같은 그림도 훨씬 못 읽었다(실측: フェイタ·10枚·980円 → "a=... 비슷 5.0").
+      //   JPEG dataURL 로 넘기면 기존 정산 캡처와 같은 경로라 결과가 안정적이다.
+      const input=source&&typeof source.toDataURL==='function'?source.toDataURL('image/jpeg',0.95):source;
+      const result=await worker.recognize(input,{},{text:true,tsv:true});
       const data=(result&&result.data)||{};
       const parser=captureParser();
       const words=parser?parser.parseOcrTsv(data.tsv||''):[];
       const conf=words.length?Math.round(words.reduce((sum,word)=>sum+(Number(word.conf)||0),0)/words.length):0;
-      return {lang:lang||CAPTURE_LANG_PRIMARY,text:String(data.text||''),words,conf};
+      return {lang:lang||CAPTURE_LANG_PRIMARY,text:String(data.text||''),words,conf,psm:String(opts.psm||OCR_PSM_AUTO)};
+    }
+    // 돌려 가며 읽기 — score(record) 가 화면 파서 기준 점수다(쇼핑: 가격 4·매장 2·이름 2, 정산: captureScore).
+    //   goodEnough 를 넘는 결과가 나오면 그 자리에서 멈춘다.
+    async function ocrReadTurns(source,options){
+      const opts=options||{};
+      const lang=opts.lang||CAPTURE_LANG_PRIMARY;
+      const psm=opts.psm||OCR_PSM_AUTO;
+      const fallbackPsm=opts.fallbackPsm||psm;
+      const score=typeof opts.score==='function'?opts.score:null;
+      const goodEnough=Number(opts.goodEnough)||1;
+      const turns=Array.isArray(opts.turns)?opts.turns:OCR_TURN_ORDER;
+      const image=await ocrLoadImage(source);
+      const passes=[];
+      const read=async(rotate,contrast,turnPsm)=>{
+        const record=await captureRecognize(ocrCanvasSource(image,rotate,contrast,rotate!==0?OCR_TURN_EDGE:0),lang,{psm:turnPsm});
+        record.rotate=rotate;record.contrast=contrast;
+        record.points=score?Number(score(record))||0:1;
+        passes.push(record);
+        return record;
+      };
+      for(const rotate of turns){
+        if(opts.onPass)opts.onPass(rotate,passes.length);
+        const record=await read(rotate,rotate!==0,rotate===0?psm:fallbackPsm);
+        if(record.points>=goodEnough)return Object.assign(record,{passes:passes.length});
+      }
+      if(turns.indexOf(0)>=0&&opts.contrastRetry!==false){
+        if(opts.onPass)opts.onPass(0,passes.length);
+        await read(0,true,fallbackPsm);
+      }
+      const best=passes.reduce((top,record)=>record.points>top.points||(record.points===top.points&&record.conf>top.conf)?record:top,passes[0]);
+      return Object.assign(best,{passes:passes.length});
     }
     function captureParseResult(record){
       const parser=captureParser();
@@ -2631,6 +2730,21 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
                 if(captureScore(sharp,parsedSharp)>captureScore(chosen,parsedPrimary)){chosen=sharp;parsedPrimary=parsedSharp;}
               }catch(error){}
             }
+            // 지출이 하나도 안 잡혔거나, 잡혔어도 신뢰도가 낮으면(55 미만) 사진을 돌려 다시 읽는다 — 눕혀 찍은 영수증·화면(v44).
+            const weakRead=!((parsedPrimary&&parsedPrimary.items)||[]).length||Number(chosen.conf)<55;
+            if(weakRead){
+              captureState.phase=`사진을 돌려 다시 읽는 중… (${index+1}/${captureState.files.length})`;
+              renderCaptureSheet();
+              try{
+                const turnedSource=await captureImageSource(captureState.files[index],{maxLongEdge:CAPTURE_SHARP_LONG_EDGE});
+                if(token!==captureState.token)return;
+                // 마지막 수단이라 언어팩은 다국어를 쓴다 — 돌아간 영수증은 1차 kor+eng 로는 못 읽고 5개 팩에서 읽혔다(실측).
+                const turned=await ocrReadTurns(turnedSource,{lang:OCR_LANGS_ALL,turns:[90,270,180],goodEnough:110,score:record=>captureScore(record,captureParseResult(record))});
+                if(token!==captureState.token)return;
+                const parsedTurned=captureParseResult(turned);
+                if(captureScore(turned,parsedTurned)>captureScore(chosen,parsedPrimary)){chosen=turned;parsedPrimary=parsedTurned;}
+              }catch(error){}
+            }
             texts[index]=chosen.text;
             records[index]=Object.assign({},chosen,{parsed:parsedPrimary});
           }
@@ -2775,7 +2889,12 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     //   · 사진은 ① 카드에 담을 360px 썸네일(서버 업로드 없음) ② 글자를 읽을 긴 변 1600px 원본(메모리에만) 두 벌로 만든다. 여행 문서 1MiB 를 넘지 않게 합계 상한을 둔다(v41).
     const SHOP_AI_KEY='journey-note-shop-ai-key';
     const SHOP_PHOTO_BUDGET=520000;   // 사진 dataURL 문자 수 합계 상한(≈520KB · Firestore 1MiB 문서 보호)
-    const SHOP_GEMINI_MODEL='gemini-2.5-flash';
+    // Gemini 모델 (v44): 2.5-flash 는 2026-12-01 폐기돼 요청이 3.5-flash-lite 로 자동 라우팅되고 있었다(구글 릴리스 노트).
+    //   이미지 이해가 가장 좋은 Flash 인 gemini-3.8-flash(무료 티어 제공·이미지·구조화 출력 지원)를 먼저 쓰고,
+    //   모델을 못 찾는 경우(400·404)만 gemini-3.5-flash-lite(문서·JSON 추출에 가장 빠른 계열)로 한 번 더 시도한다.
+    //   Gemini 3 계열은 temperature·topP·topK 가 폐기(무시·다음 세대엔 400)라 보내지 않고, thinking_budget 도 쓰지 않는다.
+    const SHOP_GEMINI_MODEL='gemini-3.8-flash';
+    const SHOP_GEMINI_FALLBACK='gemini-3.5-flash-lite';
     // 상단 눈썹줄은 매거진 톤으로 영문 대문자 — 여행지 이름은 저장값 그대로 두고 표시만 옮긴다.
     const SHOP_CITY_LATIN={나고야:'NAGOYA',도쿄:'TOKYO',오사카:'OSAKA',교토:'KYOTO',삿포로:'SAPPORO',후쿠오카:'FUKUOKA',오키나와:'OKINAWA',서울:'SEOUL',부산:'BUSAN'};
     const SHOP_AI_SCHEMA={type:'OBJECT',properties:{name:{type:'STRING',description:'상품명(한국어, 브랜드·수량 포함 40자 이내)'},priceJpy:{type:'INTEGER',description:'예상 일본 엔화 가격. 모르면 0'},store:{type:'STRING',description:'나고야에서 살 수 있는 매장 이름. 모르면 빈 문자열'},category:{type:'STRING',enum:['백화점','드럭','편의점','기념품','기타']},owner:{type:'STRING',enum:['재원','주희','선물','공용']},note:{type:'STRING',description:'색상·사이즈·면세 등 짧은 메모. 없으면 빈 문자열'}},required:['name','priceJpy','store','category','owner','note']};
@@ -2818,9 +2937,9 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       if(!shopDraft){preview.hidden=true;entry.hidden=false;return}
       entry.hidden=true;preview.hidden=false;
       $('#shopAiThumb').innerHTML=shopDraft.image?`<img src="${esc(shopDraft.image)}" alt="" />`:`<span class="shop-ai-thumb-ph">사진</span>`;
-      $('#shopAiName').textContent=shopDraft.name||'사진에서 정리하는 중…';
+      $('#shopAiName').textContent=shopDraft.name||(shopDraft.empty?'사진에서 글자를 찾지 못했어요':'사진에서 정리하는 중…');
       const price=Math.round(Number(shopDraft.priceJpy)||0);
-      $('#shopAiMeta').textContent=[price>0?shopYen(price):'',shopDraft.store||''].filter(Boolean).join(' · ')||'눌러서 고치기';
+      $('#shopAiMeta').textContent=[price>0?shopYen(price):'',shopDraft.store||''].filter(Boolean).join(' · ')||(shopDraft.empty?'눌러서 직접 적기':'눌러서 고치기');
     }
     function renderShop(){
       if(!$('#shopPanel'))return;
@@ -2885,7 +3004,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     }
     // 사진은 두 벌로 만든다 — ① 목록 카드용 360px 썸네일(Firestore 저장) ② OCR·Gemini 용 긴 변 1600px(저장하지 않음).
     //   360px 썸네일을 그대로 OCR 에 넣으면 작은 일본어·한자 획이 뭉개져 `i AEN! ig ny` 같은 글자가 나온다(12-03 제보).
-    const SHOP_THUMB_EDGE=360,SHOP_OCR_EDGE=1600,SHOP_GEMINI_EDGE=1024;
+    const SHOP_THUMB_EDGE=360,SHOP_OCR_EDGE=1600,SHOP_GEMINI_EDGE=1280;   // Gemini 1024 → 1280: 작은 글씨를 조금 더 살리고 토큰은 그대로
     function shopResize(source,maxEdge,quality=0.62){
       return new Promise((resolve,reject)=>{
         const img=new Image();
@@ -2917,11 +3036,29 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         reader.readAsDataURL(file);
       });
     }
-    async function shopPhotoText(source){
+    // 쇼핑 점수 — 화면 파서가 실제로 채우는 값으로 매긴다(가격 4 · 매장 2 · 이름 2).
+    //   OCR 신뢰도 대신 이 점수를 쓰는 이유: 돌아간 사진에서 기호만 잔뜩 읽어도 신뢰도는 50 이 넘는다.
+    function shopOcrPoints(record){
       try{
-        const record=await captureRecognize(source,OCR_LANGS_ALL);
-        return String(record&&record.text||'').slice(0,600);
-      }catch(e){return ''}
+        const parsed=shopLocalParse('',String(record&&record.text||''));
+        let points=0;
+        if(Number(parsed.priceJpy)>0)points+=4;
+        if(parsed.store)points+=2;
+        if(parsed.name)points+=2;
+        return points;
+      }catch(e){return 0}
+    }
+    // 사진에서 글자 읽기 — 0° 원본이 안 읽히면 90°·270°·180° 로 돌려 가며 읽는다(ocrReadTurns).
+    //   글자가 흩어진 라벨 사진에는 PSM 11(SPARSE)이 낫고, 영수증·화면에는 기본값(6)이 낫다.
+    async function shopPhotoText(source,options){
+      const opts=options||{};
+      try{
+        const record=await ocrReadTurns(source,{lang:OCR_LANGS_ALL,psm:OCR_PSM_AUTO,fallbackPsm:OCR_PSM_SPARSE,score:shopOcrPoints,goodEnough:4,onPass:opts.onPass});
+        record.text=String(record&&record.text||'').slice(0,600);
+        return record;
+      }catch(e){
+        return {text:'',rotate:0,contrast:false,conf:0,points:0,passes:0,error:String(e&&e.message||'')};
+      }
     }
     function shopLocalParse(text,ocrText){
       const engine=shopEngine();
@@ -2930,19 +3067,40 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       const parsed=engine.parseShopText([text,ocrText].filter(Boolean).join('\n'),{rate:yenKrwRate(),owner:shopDefaultOwner(),ocr:!text});
       return{...parsed,engine:'rule'};
     }
-    async function shopGemini({text,image,ocrText}){
-      const key=shopAiKey();if(!key)return null;
-      const parts=[{text:['너는 일본 여행 쇼핑 목록을 정리하는 도우미야. 설명(과 사진)을 보고 상품 하나를 정리해.',text?('설명: '+text):'설명: (직접 적은 설명 없음)',ocrText?('사진에서 읽은 글자: '+ocrText.slice(0,400)):''].filter(Boolean).join('\n')}];
-      if(image){const inline=await shopResize(image,SHOP_GEMINI_EDGE,0.85);parts.push({inline_data:{mime_type:'image/jpeg',data:String(inline).split(',')[1]||''}})}
-      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${SHOP_GEMINI_MODEL}:generateContent`,{
+    async function shopGeminiRequest(model,key,parts){
+      const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
         method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},signal:AbortSignal.timeout(30000),
-        body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{temperature:0.2,responseMimeType:'application/json',responseSchema:SHOP_AI_SCHEMA}})
+        body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json',responseSchema:SHOP_AI_SCHEMA}})
       });
-      if(!res.ok){const body=await res.text().catch(()=> '');throw new Error('HTTP '+res.status+(body?' · '+body.slice(0,60):''))}
+      if(!res.ok){const body=await res.text().catch(()=> '');const error=new Error('HTTP '+res.status+(body?' · '+body.slice(0,60):''));error.status=res.status;throw error}
       const data=await res.json();
       const raw=(data?.candidates?.[0]?.content?.parts||[]).map(part=>part.text||'').join('');
       if(!raw)throw new Error('빈 응답');
-      const parsed=JSON.parse(String(raw).replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));
+      return JSON.parse(String(raw).replace(/^```(?:json)?\s*/,'').replace(/\s*```$/,''));
+    }
+    async function shopGemini({text,image,ocrText}){
+      const key=shopAiKey();if(!key)return null;
+      // 사진은 돌아가 있거나 반사광으로 뭉개져 있을 수 있다 — 그대로 말해 주고, 모르는 값은 비우게 한다.
+      const prompt=['너는 일본 여행 쇼핑 목록을 정리하는 도우미야. 사진(과 설명)을 보고 상품 하나를 JSON 으로 정리해.',
+        '- 사진은 90°·180° 돌아가 있거나 은박 반사·구겨짐이 있을 수 있다. 세로로 선 글자·기울어진 글자도 읽어라.',
+        '- 상품명은 한국어로, 브랜드와 수량을 함께(예: 히사미츠 페이타스 50매). 읽지 못했으면 빈 문자열.',
+        '- priceJpy 는 사진에 실제로 찍힌 엔화 숫자만. 없거나 흐리면 0. 짐작해서 넣지 마.',
+        '- store 는 사진에서 확인되는 매장·상호만(예: 마츠모토키요시). 모르면 빈 문자열.',
+        '- note 는 색상·사이즈·면세 여부처럼 눈에 보이는 짧은 정보만. 없으면 빈 문자열.',
+        '- 확실하지 않은 값은 비워 두고 지어내지 마.',
+        text?('설명: '+text):'설명: (직접 적은 설명 없음)',
+        ocrText?('기기에서 읽은 글자(참고용·오타 있을 수 있음): '+ocrText.slice(0,400)):''].filter(Boolean).join('\n');
+      const parts=[{text:prompt}];
+      if(image){const inline=await shopResize(image,SHOP_GEMINI_EDGE,0.85);parts.push({inline_data:{mime_type:'image/jpeg',data:String(inline).split(',')[1]||''}})}
+      let parsed;
+      try{
+        parsed=await shopGeminiRequest(SHOP_GEMINI_MODEL,key,parts);
+      }catch(error){
+        // 모델을 못 쓰는 경우(폐기·미제공)만 한 단계 낮은 모델로 다시 시도한다. 네트워크·인증 오류는 그대로 돌려보낸다.
+        const status=Number(error&&error.status)||0;
+        if(status!==400&&status!==404)throw error;
+        parsed=await shopGeminiRequest(SHOP_GEMINI_FALLBACK,key,parts);
+      }
       return{name:String(parsed.name||'').slice(0,60),priceJpy:Math.max(0,Math.round(Number(parsed.priceJpy)||0)),store:String(parsed.store||'').slice(0,40),category:shopCats().includes(parsed.category)?parsed.category:'기타',owner:shopOwners().includes(parsed.owner)?parsed.owner:shopDefaultOwner(),note:String(parsed.note||'').slice(0,80),priceFrom:Number(parsed.priceJpy)>0?'gemini':''};
     }
     async function shopAiAnalyze({text='',image='',ocrText=''}={}){
@@ -2970,11 +3128,20 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       shopBusy=true;$('#shopAiRunBtn').disabled=true;$('#shopAiRunBtn').textContent='정리 중';
       shopSetStatus(shopAiKey()?'Gemini가 정리하고 있어요…':'기기 안에서 정리하고 있어요…');
       try{
-        let ocr='';
-        if(shopSheetImage&&!text&&!shopAiKey()){shopSetStatus('사진에서 글자를 읽고 있어요…');ocr=await shopPhotoText(shopSheetOcr||shopSheetImage)}
-        if(shopSheetImage&&!text&&!ocr&&!shopAiKey()){shopSetStatus('사진에서 글자를 읽지 못했어요 · 상품명을 직접 적어 주세요');return}
+        let ocr='',read=null;
+        if(shopSheetImage&&!text&&!shopAiKey()){
+          shopSetStatus('사진에서 글자를 읽고 있어요…');
+          read=await shopPhotoText(shopSheetOcr||shopSheetImage,{onPass:(rotate,index)=>{if(index>0)shopSetStatus(`사진을 ${rotate||'다시'}${rotate?'° 돌려':''} 읽고 있어요…`)}});
+          ocr=String(read&&read.text||'');
+        }
         const out=await shopAiAnalyze({text,image:shopSheetOcr||shopSheetImage,ocrText:ocr});
         if(!out){shopSetStatus('정리하지 못했어요 — 직접 적어 주세요');return}
+        // 읽어 낸 값이 하나도 없으면 성공 문구를 띄우지 않는다(12-03 제보: 빈 값인데 `AI가 채운 값이에요`).
+        const filled=!!(String(out.name||'').trim()||Number(out.priceJpy)>0||String(out.store||'').trim());
+        if(!filled){
+          shopSetStatus(shopSheetImage&&!text?'사진에서 글자를 찾지 못했어요. 정면으로 다시 찍거나 상품명·가격을 간단히 적어 주세요.':'적어 주신 내용에서 상품명·가격을 찾지 못했어요. 예) 페이타스 1,980엔 마츠모토키요시');
+          return;
+        }
         if(out.name)$('#shopName').value=out.name;
         if(Number(out.priceJpy)>0)$('#shopPrice').value=expenseNumber(out.priceJpy);
         if(out.store)$('#shopStore').value=out.store;
@@ -2982,7 +3149,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         if(out.owner&&shopOwners().includes(out.owner))shopSheetOwner=out.owner;
         if(out.note&&!$('#shopNote').value.trim())$('#shopNote').value=out.note;
         renderShopSheetChips();shopUpdatePriceWon();
-        shopSetStatus(out.aiError?'Gemini 연결에 실패해 기기 안 규칙으로 채웠어요 · 고쳐서 저장하세요':out.engine==='gemini'?'Gemini가 채운 값이에요 · 고쳐서 저장하세요':(out.priceFrom==='estimate'?'사전에서 예상 가격을 채웠어요 · 고쳐서 저장하세요':'AI가 채운 값이에요 · 고쳐서 저장하세요'));
+        shopSetStatus(out.aiError?'Gemini 연결에 실패해 기기 안 규칙으로 채웠어요 · 고쳐서 저장하세요':out.engine==='gemini'?'Gemini가 채운 값이에요 · 고쳐서 저장하세요':(out.priceFrom==='estimate'?'사전에서 예상 가격을 채웠어요 · 고쳐서 저장하세요':(read&&read.rotate?`사진을 ${read.rotate}° 돌려 읽었어요 · 고쳐서 저장하세요`:'AI가 채운 값이에요 · 고쳐서 저장하세요')));
       }catch(e){shopSetStatus('정리하지 못했어요 — 직접 적어 주세요')}
       finally{shopBusy=false;$('#shopAiRunBtn').disabled=false;$('#shopAiRunBtn').textContent='AI 정리'}
     }
@@ -3044,12 +3211,21 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         shopDraft={name:'',priceJpy:0,store:'',category:'기타',owner:shopDefaultOwner(),note:'',image:thumb,ocr,engine:'photo'};
         renderShopDraft();shopSelectShopPanel();
         const keep=()=>shopDraft&&shopDraft.ocr===ocr;
+        // 사진만 넣고 값은 아직 없음 — `사진에서 정리하는 중…` 대신 사진은 그대로 두고 정직하게 안내한다.
+        const settle=(out)=>{
+          if(out&&(String(out.name||'').trim()||Number(out.priceJpy)>0||String(out.store||'').trim())){
+            shopDraft={...shopDraft,...out,image:thumb,ocr};
+          }else{
+            shopDraft={...shopDraft,empty:true};
+          }
+          renderShopDraft();
+        };
         if(shopAiKey()){
           const out=await shopAiAnalyze({image:ocr});
-          if(keep()&&out){shopDraft={...shopDraft,...out,image:thumb,ocr};renderShopDraft()}
+          if(keep())settle(out);
         }else{
-          const ocrText=await shopPhotoText(ocr);
-          if(keep()&&ocrText){const out=shopLocalParse('',ocrText);if(out.name||out.priceJpy>0)shopDraft={...shopDraft,...out,image:thumb,ocr};renderShopDraft()}
+          const read=await shopPhotoText(ocr);
+          if(keep())settle(read&&read.points>0?shopLocalParse('',read.text||''):null);
         }
       }catch(e){toast(e.message||'사진을 불러오지 못했어요')}
     }
@@ -3206,7 +3382,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(Date.now()-lastHoursRefresh>=3600000)refreshOpeningHours();if((currentView==='exchange'||currentView==='expenses')&&(!exchangeData?.fetchedAt||Date.now()-exchangeData.fetchedAt>=3600000)){loadExchange();if(currentView==='expenses')renderExpenses()}});
     registerTravelTools();
     // 서비스 워커: 새 버전을 조용히 갈아 끼우되, 화면에 짧게 알리고 필요하면 눈에 보이게 물어본다.
-    //   · 스크립트 주소에 ?v=89 을 붙여, 예전 워커의 캐시(옛 auth-client)가 계속 쓰이지 않게 한다.
+    //   · 스크립트 주소에 ?v=90 을 붙여, 예전 워커의 캐시(옛 auth-client)가 계속 쓰이지 않게 한다.
     //   · 새 워커가 활성화되면(controllerchange) 옛 코드가 남은 화면은 한 번 새로고침한다(코드 섞임 방지).
     //     입력 중이면 새로고침하지 않고 아래 안내 막대의 「새로고침」을 기다린다.
     if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){
@@ -3238,12 +3414,12 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
         setTimeout(check,8000);
       };
-      navigator.serviceWorker.register('./service-worker.js?v=89',{scope:'./'}).then(reg=>{adopt(reg);reg.update().catch(()=>{})}).catch(()=>{});
+      navigator.serviceWorker.register('./service-worker.js?v=90',{scope:'./'}).then(reg=>{adopt(reg);reg.update().catch(()=>{})}).catch(()=>{});
       markUpdated();
     }
     const prepareReorder=()=>loadSortable().then(ok=>{if(ok&&!foodMode&&!sortable)setupLongPressSort()});
     if('requestIdleCallback' in window)requestIdleCallback(prepareReorder,{timeout:1200});else setTimeout(prepareReorder,250);
   </script>
-  <script src="./journey-preview.js?v=89"></script>
+  <script src="./journey-preview.js?v=90"></script>
 </body>
 </html>

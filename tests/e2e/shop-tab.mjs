@@ -273,8 +273,9 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
     window.__ocrCalls = [];
     window.Tesseract = {
       createWorker: async langs => ({
+        setParameters: async () => {},
         recognize: async source => {
-          const size = await new Promise(res => { const img = new Image(); img.onload = () => res([img.naturalWidth, img.naturalHeight]); img.onerror = () => res([0, 0]); img.src = source; });
+          const size = source && source.width ? [source.width, source.height] : await new Promise(res => { const img = new Image(); img.onload = () => res([img.naturalWidth, img.naturalHeight]); img.onerror = () => res([0, 0]); img.src = source; });
           window.__ocrCalls.push({ langs, size });
           return { data: { text: 'フェイタスZα 5.0\n久光製薬株式会社\n第2類医薬品\n鎮痛消炎テープ 50枚入\n希望小売価格 1.980円(税込)', tsv: '' } };
         },
@@ -363,6 +364,97 @@ const won = value => '≈ ₩' + new Intl.NumberFormat('ko-KR').format(Math.roun
   await page.waitForTimeout(300);
   rec('S12c AI 설정에서 넣은 키는 localStorage 에만 저장된다', keyDialog && storedKey === 'test-key-not-real', String(keyDialog));
   rec('S12d Gemini 연결이 실패해도 기기 규칙 결과로 초안이 채워진다', fallback.name.includes('시로이코이비토') && fallback.price === '1,300' && /실패|규칙/.test(fallback.status), JSON.stringify(fallback));
+
+  // S18 — 돌아간 사진(90°): 0°가 안 읽히면 돌려 읽어 값을 채운다 (12-03 페이타스 봉투 제보)
+  await page.locator('#shopAiOpen').click();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    window.__ocrCalls = [];
+    try { terminateCaptureWorker(); } catch (e) {}
+    window.Tesseract = {
+      createWorker: async langs => ({
+        setParameters: async () => {},
+        recognize: async source => {
+          const size = source && source.width ? [source.width, source.height] : await new Promise(res => { const img = new Image(); img.onload = () => res([img.naturalWidth, img.naturalHeight]); img.onerror = () => res([0, 0]); img.src = source; });
+          const portrait = size[1] > size[0];
+          window.__ocrCalls.push({ langs, size, portrait });
+          return { data: { text: portrait ? '| ; ： 只 ae SS 『 と9' : 'フェイタスZ 5.0\n久光製薬\n10枚\n希望小売価格 980円(税込)', tsv: '' } };
+        },
+        terminate: async () => {}
+      })
+    };
+  });
+  await page.locator('#shopSheetPhotoInput').setInputFiles(FIXTURE);
+  await page.waitForTimeout(800);
+  await page.locator('#shopAiRunBtn').click();
+  await page.waitForTimeout(1500);
+  const turned = await page.evaluate(() => ({
+    name: document.querySelector('#shopName').value,
+    price: document.querySelector('#shopPrice').value,
+    status: document.querySelector('#shopAiStatus').textContent,
+    cat: document.querySelector('#shopCatChips .shop-chip.active')?.textContent,
+    calls: window.__ocrCalls.map(call => call.size)
+  }));
+  rec('S18 돌아간 사진이면 방향을 돌려 다시 읽는다(0° → 90°)', turned.calls.length === 2 && turned.calls[0][1] > turned.calls[0][0] && turned.calls[1][0] > turned.calls[1][1], JSON.stringify(turned.calls));
+  rec('S18b 돌려 읽은 글자로 상품명·가격·종류를 채운다', /페이타스/.test(turned.name) && turned.price === '980' && turned.cat === '드럭', `${turned.name} · ${turned.price} · ${turned.cat}`);
+  rec('S18c 어느 방향으로 읽었는지 상태 문구로 알려 준다', /90/.test(turned.status), turned.status);
+  await page.locator('#shopCancel').click();
+  await page.waitForTimeout(300);
+
+  // S19 — 아무것도 못 읽었으면 성공 문구 대신 정직하게 안내한다(빈 값에 `AI가 채운 값이에요` 금지)
+  await page.locator('#shopAiOpen').click();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => {
+    window.__ocrCalls = [];
+    try { terminateCaptureWorker(); } catch (e) {}
+    window.Tesseract = {
+      createWorker: async langs => ({
+        setParameters: async () => {},
+        recognize: async source => {
+          const size = source && source.width ? [source.width, source.height] : await new Promise(res => { const img = new Image(); img.onload = () => res([img.naturalWidth, img.naturalHeight]); img.onerror = () => res([0, 0]); img.src = source; });
+          window.__ocrCalls.push({ langs, size });
+          return { data: { text: '| ; ： 只 ae SS 『 と9', tsv: '' } };
+        },
+        terminate: async () => {}
+      })
+    };
+  });
+  await page.locator('#shopSheetPhotoInput').setInputFiles(FIXTURE);
+  await page.waitForTimeout(800);
+  await page.locator('#shopAiRunBtn').click();
+  await page.waitForTimeout(1800);
+  const emptyRead = await page.evaluate(() => ({
+    name: document.querySelector('#shopName').value,
+    price: document.querySelector('#shopPrice').value,
+    store: document.querySelector('#shopStore').value,
+    status: document.querySelector('#shopAiStatus').textContent,
+    calls: window.__ocrCalls.length
+  }));
+  rec('S19 못 읽었을 때 상품명을 껍데기 값으로 채우지 않는다', emptyRead.name === '' && emptyRead.price === '' && emptyRead.store === '', JSON.stringify(emptyRead));
+  rec('S19b 못 읽었을 때는 성공 문구 대신 다시 찍으라는 안내를 띄운다', /사진에서 글자를 찾지 못했어요/.test(emptyRead.status) && !/AI가 채운 값이에요/.test(emptyRead.status), emptyRead.status);
+  rec('S19c 한 방향만 보고 포기하지 않고 돌려 가며 읽는다', emptyRead.calls >= 3, String(emptyRead.calls));
+  await page.locator('#shopCancel').click();
+  await page.waitForTimeout(300);
+
+  // S19d — 플로팅 바 사진 등록도 같은 정직한 안내
+  await page.locator('#shopPhotoInput').setInputFiles(FIXTURE);
+  await page.waitForTimeout(1800);
+  const barEmpty = await page.evaluate(() => ({
+    shown: !document.querySelector('#shopAiPreview').hidden,
+    name: document.querySelector('#shopAiName').textContent,
+    meta: document.querySelector('#shopAiMeta').textContent
+  }));
+  rec('S19d 플로팅 바도 못 읽으면 같은 안내를 보여 준다', barEmpty.shown && /사진에서 글자를 찾지 못했어요/.test(barEmpty.name), JSON.stringify(barEmpty));
+  await page.locator('#shopAiDismiss').click();
+  await page.waitForTimeout(300);
+
+  // S20 — 규칙 파서: 잡음뿐인 글자는 filled=false, 읽은 글자는 filled=true
+  const filledFlag = await page.evaluate(() => {
+    const ai = window.ViagoShopAI;
+    return { junk: ai.parseShopText('| ; ： 只 ae SS 『 と9', { ocr: true }), read: ai.parseShopText('フェイタZ 5.0 980円', { ocr: true }) };
+  });
+  rec('S20 파서: 잡음뿐이면 빈 이름·filled=false', filledFlag.junk.name === '' && filledFlag.junk.filled === false, JSON.stringify(filledFlag.junk));
+  rec('S20b 파서: 사전에 걸리는 글자면 이름·filled=true', /페이타스/.test(filledFlag.read.name) && filledFlag.read.filled === true, JSON.stringify(filledFlag.read));
 
   // S13 — 다른 탭에서는 숨는다
   await page.locator('.nav-item[data-view="schedule"]').click();
