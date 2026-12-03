@@ -15,7 +15,7 @@
 // 4) 새 워커는 skipWaiting + clients.claim 으로 바로 활성화된다. 화면(index.html)은
 //    controllerchange 를 받으면 새 코드로 갈아 끼우고, 입력 중이면 안내 막대(새로고침)를 띄운다.
 //    화면이 보내는 { type: 'SKIP_WAITING' } 메시지도 같은 동작을 한다(대기 중인 워커용).
-const VERSION = 'v56';   // 2026-12-03 v54: 쇼핑 Gemini 연결 복구(시간제한 폴백·키 쿼리 재시도·오류 표시·검색 차단 기억·연결 확인 버튼)
+const VERSION = 'v57';   // 2026-12-03 v54: 쇼핑 Gemini 연결 복구(시간제한 폴백·키 쿼리 재시도·오류 표시·검색 차단 기억·연결 확인 버튼)
 const SHELL = `viago-shell-${VERSION}`;
 // 같은 출처(oyeswon-gif.github.io)의 다른 앱(/ring 등) 캐시는 건드리지 않는다.
 const OUR_PREFIX = 'viago-';

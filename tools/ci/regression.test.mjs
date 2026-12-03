@@ -293,8 +293,8 @@ check('R31 검색: Gemini 에 google_search 그라운딩을 켜고(도구+구조
   /tools=\[\{google_search:\{\}\}\]/.test(html) && /groundingMetadata/.test(html) &&
   /groundingChunks/.test(html) && /webSearchQueries/.test(html) && /searched:!!opts\.search/.test(html));
 check('R31 검색: 막히면 검색 없이·정확 모델로 내려가고, 어느 길로 갔는지 함께 돌려준다',
-  /const plan=\[/.test(html) && /\{model:SHOP_GEMINI_MODEL,search:false,timeout:16000\}/.test(html) &&
-  /\{model:SHOP_GEMINI_STRONG,search:true,timeout:24000\}/.test(html) && /searched:!!r\.searched,sources:r\.sources/.test(html));
+  /const plan=\[/.test(html) && /\{model:SHOP_GEMINI_MODEL,search:false,timeout:40000\}/.test(html) &&
+  /\{model:SHOP_GEMINI_STRONG,search:true,timeout:35000\}/.test(html) && /searched:!!r\.searched,sources:r\.sources/.test(html));
 check('R31 검색: 가격을 지어내지 않는다 — 확인된 값만 넣고 photo/web/estimate/none 으로 근거를 밝힌다',
   /가격을 절대 지어내지 마라/.test(html) && /priceBasis/.test(html) && /enum:\['photo','web','estimate','none'\]/.test(html));
 check('R31 응답: 잘린 JSON·코드펜스를 복구해 읽는다',
