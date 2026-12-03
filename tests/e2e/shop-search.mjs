@@ -222,6 +222,17 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
   rec('T7 잘못된 키는 그 사실을 문장으로 알려 준다(빈 결과를 채우지 않는다)', /Access Key가 올바르지 않아요/.test(failed.status) && !failed.shown && failed.name === '', failed.status);
   state.error = null;
 
+  // T7b — 2026년 개편 뒤에는 App ID 만으로는 안 된다(액세스 키 없이 보내면 구 엔드포인트가 'specify valid applicationId').
+  await page.evaluate(() => localStorage.removeItem('journey-note-shop-rakuten-accesskey'));
+  state.error = { status: 400, body: { error: 'wrong_parameter', error_description: 'specify valid applicationId' } };
+  await page.fill('#shopSearchInput', '휴족시간');
+  await page.locator('#shopSearchGo').click();
+  await page.waitForTimeout(900);
+  const idOnly = await page.evaluate(() => document.querySelector('#shopSearchStatus').textContent);
+  rec('T7b App ID 만 넣었으면 액세스 키도 필요하다고 알려 준다', /Access Key와 함께/.test(idOnly), idOnly.slice(0, 60));
+  state.error = null;
+  await page.evaluate(() => localStorage.setItem('journey-note-shop-rakuten-accesskey', 'pk_test_access_key'));
+
   // T8 — 검색 결과 0건
   state.rakuten = [];
   await ctx.route('**/*', route => route.request().url().includes('openapi.rakuten.co.jp') ? route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify({ Items: [] }) }) : route.fallback());
