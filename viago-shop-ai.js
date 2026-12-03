@@ -18,7 +18,7 @@
 //     사진에서 읽힌 원어 줄 + 번역만 내보낸다. 틀린 이름보다 '못 읽었다'가 낫다.
 //   · fuzzy(오인식 허용) 비교는 4글자 이상 브랜드에만, 한 줄 안에서만, 0.80 이상일 때만 한다.
 //     v45 는 3글자 이름(`マスク`)까지 긴 글 전체를 창으로 밀어 비교해 3/4만 맞아도 붙었다.
-var SHOP_AI_VERSION = 'v49';
+var SHOP_AI_VERSION = 'v50';
 
 (function (root, factory) {
   if (typeof module !== 'undefined' && module.exports) module.exports = factory();
@@ -610,7 +610,8 @@ var SHOP_AI_VERSION = 'v49';
     var head = lines.filter(function (line) { return nameScore(line) >= 4; }).slice(0, 2).join(' ');
     if (!head && lines.length) head = lines[0];
     var spec = (String(text || '').match(/\d+(?:\.\d+)?\s*(?:ml|mL|g|kg|枚|錠|包|個|本|食)/) || [''])[0];
-    var query = clean(head + ' ' + spec, 70);
+    // 이미 이름 줄에 용량이 있으면 또 붙이지 않는다(`みそラーメン 5食 5食` 방지).
+    var query = clean(spec && head.indexOf(spec) < 0 ? head + ' ' + spec : head, 70);
     return query.replace(/\s+/g, ' ').trim();
   }
   // 상품 바코드(JAN, 45/49로 시작하는 13자리) — 읽혔으면 눌러서 검색할 수 있게 돌려준다.
