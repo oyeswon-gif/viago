@@ -76,8 +76,12 @@ check('R3d 모르는 상점은 빈 값', ai.storeForRakuten('サンプル商店'
 const short = ai.shortTitle('【送料無料】休足時間 18枚 貼るタイプ');
 check('R3e 후보 목록용 짧은 이름은 광고 괄호를 걷어 낸다', short.indexOf('【') < 0 && /休足時間/.test(short), short);
 const roihi = ai.nameForTitle('≪スーパーSALE≫【第3類医薬品】ロイヒつぼ膏 RT156 156枚 ×2個');
-check('R3f 동전파스 검색 결과(로이히츠보코)는 사전 이름 "동전파스(ロイヒつぼ膏)" 로 붙는다(수량이 달라도)',
-  roihi && roihi.id === 'roihi-tsuboko' && roihi.name === '동전파스(ロイヒつぼ膏)' && roihi.store === '마츠모토키요시', JSON.stringify(roihi));
+check('R3f 동전파스 검색 결과(로이히츠보코)는 사전 이름 "동전파스" 로 붙는다',
+  roihi && roihi.id === 'roihi-tsuboko' && /^동전파스/.test(roihi.name) && roihi.store === '마츠모토키요시', JSON.stringify(roihi));
+check('R3g 사전에 수량이 없는 상품은 제목의 수량을 붙여 후보 카드를 구분한다(동전파스 156매 / 78매)',
+  roihi.name === '동전파스 156매(ロイヒつぼ膏 156枚)' &&
+  ai.nameForTitle('【第3類医薬品】ロイヒつぼ膏 RT78 78枚').name === '동전파스 78매(ロイヒつぼ膏 78枚)',
+  JSON.stringify([roihi.name, ai.nameForTitle('【第3類医薬品】ロイヒつぼ膏 RT78 78枚').name]));
 
 console.log(ok ? '\n✅ 쇼핑 제품명 검색 도우미 검사 통과' : '\n❌ 쇼핑 제품명 검색 도우미 검사 실패');
 process.exit(ok ? 0 : 1);

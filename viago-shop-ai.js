@@ -859,11 +859,32 @@ var SHOP_AI_VERSION = 'v64';
     return hit ? { store: hit.entry.name, category: hit.entry.category } : { store: '', category: '' };
   }
   // 라쿠텐 상품 제목 → 사전 항목. 브랜드가 또렷할 때만 이름을 정한다(오탐 규칙은 사진과 같다).
+  // 제목의 수량(`156枚`·`24錠`·`10包`)를 한국어/일본어로 — 사전에 수량이 없는 항목의 이름을 채울 때 쓴다.
+  var SIZE_UNITS = {
+    '枚': ['매', '枚'], '매': ['매', '枚'], '錠': ['정', '錠'], '정': ['정', '錠'],
+    '包': ['포', '包'], '포': ['포', '包'], '個': ['개', '個'], '개': ['개', '個'],
+    '本': ['개', '本'], '入': ['입', '入'], '입': ['입', '入'], '人前': ['인분', '人前']
+  };
+  function titleSize(text) {
+    var m = /(?:^|[^0-9])(\d{1,3})\s*(枚|매|錠|정|包|포|個|개|本|入|입|人前)/.exec(String(text || ''));
+    if (!m) return null;
+    var n = Number(m[1]), units = SIZE_UNITS[m[2]];
+    if (!(n > 0) || !units) return null;
+    return { ko: n + units[0], ja: n + units[1] };
+  }
+  // 제목 → 사전 항목. 사전에 수량이 없는 항목(동전파스·멜라노CC…)은 제목의 수량을 붙인다
+
+  //   — 후보 카드가 `동전파스 156매`처럼 서로 구분되게(12-04 v64).
   function nameForTitle(title) {
     var text = String(title || '');
     var hit = findCatalog(text, [text]);
     if (!hit) return null;
-    return { id: hit.entry.id, name: catalogName(hit.entry), orig: hit.entry.orig, store: hit.entry.store, category: hit.entry.category, kind: hit.kind };
+    var name = catalogName(hit.entry);
+    if (!hit.entry.size) {
+      var size = titleSize(text);
+      if (size) name = String(hit.entry.name) + ' ' + size.ko + '(' + hit.entry.orig + ' ' + size.ja + ')';
+    }
+    return { id: hit.entry.id, name: name, orig: hit.entry.orig, store: hit.entry.store, category: hit.entry.category, kind: hit.kind };
   }
   // 제목에서 광고 문구·괄호를 걷어 낸 검색 결과용 짧은 이름.
   function shortTitle(title) {
