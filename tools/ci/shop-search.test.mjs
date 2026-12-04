@@ -1,8 +1,9 @@
-// tools/ci/shop-search.test.mjs — 제품명 검색(라쿠텐) 도우미 단위 테스트 (v58)
+// tools/ci/shop-search.test.mjs — 제품명 검색(라쿠텐·기본 무료 검색) 도우미 단위 테스트 (v58, v63)
 //   node tools/ci/shop-search.test.mjs
 //   확인: ① 한국어 제품명 → 일본어 검색어(사전 원어·낱말 대응·수량 단위)
 //        ② 라쿠텐 응답 정리(구/신 응답 모양·이미지 크기·문자열 가격·빈 상품 제외)
-//        ③ 상품 제목 → 사전 `한국어(원어)` 이름, 매장 단서
+//        ③ 기본 무료 검색(Apps Script 프록시) 응답 정리 — 키 없이도 사진·가격
+//        ④ 상품 제목 → 사전 `한국어(원어)` 이름, 매장 단서
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -13,6 +14,7 @@ const ai = require('../../viago-shop-ai.js');
 let ok = true;
 const check = (name, cond, detail = '') => { ok = report(name, cond, detail) && ok; };
 const fixture = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/rakuten-items.json'), 'utf8'));
+const proxyFixture = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/rakuten-proxy-items.json'), 'utf8'));
 
 // ── R1 검색어 만들기 ─────────────────────────────────────────────
 const q = text => ai.rakutenQueries(text);
@@ -32,6 +34,15 @@ check('R2d 문자로 온 가격("1960")도 숫자로, mediumImageUrls 가 비면
 check('R2e formatVersion=2 모양({Items:[{itemName…}]})도 읽는다', ai.rakutenItems({ Items: [{ itemName: 'テスト商品', itemPrice: 1200, mediumImageUrl: 'https://thumbnail.image.rakuten.co.jp/x.jpg' }] }).length === 1);
 check('R2f 신 응답의 items/소문자 키도 읽고, 배열이 아니면 빈 배열', ai.rakutenItems({ items: [{ itemName: 'テスト', itemPrice: 100 }] }).length === 1 && ai.rakutenItems({}).length === 0 && ai.rakutenItems(null).length === 0);
 check('R2g 이미지 주소가 없으면 빈 문자열(카드가 깨지지 않게)', ai.rakutenImage('', 320) === '' && ai.rakutenItems({ Items: [{ itemName: '사진없음', itemPrice: 100 }] })[0].image === '');
+
+// ── R4 기본 무료 검색(프록시) 응답 정리 ─────────────────────────
+const free = ai.proxyItems(proxyFixture);
+check('R4 무료 검색 응답에서 이름 없는 항목은 버린다', free.length === 2, String(free.length));
+check('R4b 제목·엔화 가격·상점·상품 주소를 그대로 읽는다', free[0].title.indexOf('休足時間') >= 0 && free[0].priceJpy === 980 && /楽天24/.test(free[0].shop) && /item\.rakuten\.co\.jp/.test(free[0].url), JSON.stringify(free[0]));
+check('R4c 사진은 카드용 320px 로 크기만 바꾼다', /\?_ex=320x320$/.test(free[0].image) && /_ex=640x640$/.test(free[0].imageLarge), free[0].image);
+check('R4d 문자로 온 가격("1960")도 숫자로 읽는다', free[1].priceJpy === 1960, String(free[1].priceJpy));
+check('R4e 실패 응답·빈 응답은 빈 목록(화면을 채우지 않는다)', ai.proxyItems({ ok: false }).length === 0 && ai.proxyItems({}) .length === 0 && ai.proxyItems(null).length === 0);
+check('R4f 라쿠텐 API 모양(itemName·itemPrice)도 같은 함수로 읽는다', ai.proxyItems({ items: [{ itemName: 'テスト', itemPrice: 300 }] })[0].priceJpy === 300);
 
 // ── R3 제목 → 사전 이름·매장 ────────────────────────────────────
 const named = ai.nameForTitle('【第2類医薬品】休足時間 18枚 貼るタイプ');

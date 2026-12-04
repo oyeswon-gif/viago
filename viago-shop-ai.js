@@ -734,6 +734,33 @@ var SHOP_AI_VERSION = 'v58';
     }
     return out.slice(0, 8);
   }
+  // 기본 무료 검색(VIAGO Apps Script 프록시) 응답 정리 — {ok:true, items:[{title, price, imageUrl, shopName, itemUrl}]}
+  //   같은 함수가 라쿠텐 API 모양(itemName·itemPrice)으로 와도 읽도록 두 키를 모두 받는다.
+  function proxyItems(payload) {
+    var list = payload && payload.items;
+    if (!Array.isArray(list)) return [];
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (!item) continue;
+      var title = clean(item.title || item.itemName || '', 120);
+      if (!title) continue;
+      var price = Number(item.price != null ? item.price : item.itemPrice);
+      var image = String(item.imageUrl || item.mediumImageUrl || '');
+      out.push({
+        title: title,
+        priceJpy: Number.isFinite(price) && price > 0 ? Math.round(price) : 0,
+        shop: clean(item.shopName || '', 40),
+        url: String(item.itemUrl || item.url || '').slice(0, 300),
+        image: rakutenImage(image, 320),
+        imageLarge: rakutenImage(image, 640),
+        review: 0,
+        reviews: 0,
+        soldOut: !!item.soldOut
+      });
+    }
+    return out.slice(0, 8);
+  }
   // 상품 제목에서 매장·카테고리 단서를 찾는다(`マツモトキヨシ`·`ドン・キホーテ`).
   function storeForRakuten(text) {
     var hit = findStore(String(text || ''));
@@ -761,6 +788,7 @@ var SHOP_AI_VERSION = 'v58';
     VERSION: SHOP_AI_VERSION,
     rakutenQueries: rakutenQueries,
     rakutenItems: rakutenItems,
+    proxyItems: proxyItems,
     rakutenImage: rakutenImage,
     storeForRakuten: storeForRakuten,
     nameForTitle: nameForTitle,

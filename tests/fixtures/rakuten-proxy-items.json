@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "query": "休足時間",
+  "count": 3,
+  "source": "state",
+  "version": "test",
+  "ms": 12,
+  "items": [
+    {
+      "title": "【第2類医薬品】休足時間 18枚 貼るタイプ",
+      "price": 980,
+      "imageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/rakuten24/cabinet/09533068/sample-kyusoku.jpg",
+      "shopName": "楽天24 ドラッグストア",
+      "itemUrl": "https://item.rakuten.co.jp/rakuten24/sample-kyusoku/",
+      "soldOut": false
+    },
+    {
+      "title": "休足時間 18枚 2個セット",
+      "price": "1960",
+      "imageUrl": "https://thumbnail.image.rakuten.co.jp/@0_mall/sample/cabinet/a.jpg",
+      "shopName": "サンプル薬局",
+      "itemUrl": "https://item.rakuten.co.jp/sample/set-2/",
+      "soldOut": false
+    },
+    {
+      "title": "",
+      "price": 500,
+      "imageUrl": "",
+      "shopName": "名前なし",
+      "itemUrl": ""
+    }
+  ]
+}

@@ -299,10 +299,29 @@ check('R31 검색: 가격을 지어내지 않는다 — 확인된 값만 넣고 
   /가격을 절대 지어내지 마라/.test(html) && /priceBasis/.test(html) && /enum:\['photo','web','estimate','none'\]/.test(html));
 check('R31 응답: 잘린 JSON·코드펜스를 복구해 읽는다',
   /function shopJsonParse/.test(html) && /replace\(\/,\\s\*\(\[}\\\]\]\)\/g,'\$1'\)/.test(html));
-check('R31 UX: 키 없이 검색하지 못하면 그 사실을 말하고 웹 검색 링크를 띄운다',
+check('R31 UX: 검색하지 못하면 그 사실을 말하고 웹 검색 링크를 띄운다(글자만 읽는 길도 숨기지 않는다)',
   /shop-web-link/.test(html) && /function shopUpdateWebLink/.test(html) &&
   /https:\/\/www\.google\.com\/search\?q=/.test(html) && /AI · 검색 설정/.test(html) &&
-  /인터넷에서 검색하지는 않아요/.test(html) && /aistudio\.google\.com\/apikey/.test(html));
+  /aistudio\.google\.com\/apikey/.test(html) && /사전·무료 번역으로 채우고/.test(html));
+
+// R33 — v63: 키 없이 쓰는 기본 무료 일본 상품 검색(Apps Script 프록시) (12-04, 라쿠텐 개발자 포털 503)
+check('R33 기본 무료 검색: 프록시 주소가 있고, 키가 없으면 그 길로 간다',
+  html.includes('SHOP_RAKUTEN_PROXY=\'https://script.google.com/macros/s/') &&
+  html.includes('/exec\';') && html.includes('if(SHOP_RAKUTEN_PROXY)return shopRakutenProxyCall(query)') &&
+  html.includes('if(!shopRakutenId()&&!SHOP_RAKUTEN_PROXY)'));
+check('R33 기본 무료 검색: 검색어(q)·limit 만 보내고 쿠키·키는 보내지 않는다',
+  html.includes("'?q='+encodeURIComponent(String(query||'').trim())+'&limit=6'") &&
+  html.includes("credentials:'omit'") && /SHOP_PROXY_TIMEOUT=2\d000/.test(html));
+check('R33 기본 무료 검색: 실패는 숨기지 않고 문장으로 바꾼다(ok:false·늦은 응답·네트워크)',
+  /function shopRakutenProxyCall/.test(html) && /data\.ok===false/.test(html) &&
+  /function shopProxyError/.test(html) && html.includes("error.kind='proxy'") &&
+  /무료 검색 서버 응답이 늦었어요/.test(html) && /무료 검색 서버에서 결과를 받지 못했어요/.test(html));
+check('R33 기본 무료 검색: 설정 창이 연결 상태를 보여 주고, 연결 확인이 프록시를 시험한다',
+  /기본 무료 일본 상품 검색이 연결되어 있어요/.test(html) && /기본 무료 검색 정상/.test(html) &&
+  /기본 무료 검색에 연결해 보는 중/.test(html));
+check('R33 기본 무료 검색: 응답 정리(proxyItems)가 엔진에 있고 빈 이름을 버리고 이미지를 320px 로 바꿈다',
+  /function proxyItems/.test(shopAi) && /proxyItems: proxyItems/.test(shopAi) &&
+  /if \(!Array\.isArray\(list\)\) return \[\];/.test(shopAi) && /rakutenImage\(image, 320\)/.test(shopAi));
 
 // R32 — v58: 제품명 검색(라쿠텐) → 이미지·가격 자동 채움 (12-03 재원 님 승인 "응 해줘")
 check('R32 검색: 라쿠텐 호출은 새 엔드포인트(20260701)를 쓰고 액세스 키는 헤더로 보낸다',

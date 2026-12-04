@@ -16,6 +16,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const SHOTS = path.join(ROOT, 'tests/e2e/shots');
 const PORT = Number(process.env.PORT || 8937);
 const FIXTURE_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/rakuten-items.json'), 'utf8'));
+const PROXY_JSON = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/rakuten-proxy-items.json'), 'utf8'));
 const IMAGE = path.join(ROOT, 'tests/fixtures/hana-capture.png');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 
@@ -48,12 +49,17 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Tokyo' });
 
-  const state = { rakuten: [], translate: null, translateCalls: [], error: null };
+  const state = { rakuten: [], proxy: [], translate: null, translateCalls: [], error: null };
   await ctx.route('**/*', route => {
     const req = route.request();
     const u = new URL(req.url());
     const host = u.hostname;
     if (host === '127.0.0.1' || host === 'localhost') return route.continue();
+    // 기본 무료 검색 서버(VIAGO Apps Script 프록시) — 요청을 기록하고 모의 응답을 준다.
+    if (/^script\.google\.com$/.test(host) || /^script\.googleusercontent\.com$/.test(host)) {
+      state.proxy.push({ url: u.href, q: u.searchParams.get('q') || '', limit: u.searchParams.get('limit') || '' });
+      return route.fulfill({ status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }, body: JSON.stringify(PROXY_JSON) });
+    }
     // 라쿠텐 상품 검색 — 요청을 기록하고 모의 응답을 준다.
     if (/openapi\.rakuten\.co\.jp|app\.rakuten\.co\.jp/.test(host)) {
       state.rakuten.push({ url: u.href, keyword: u.searchParams.get('keyword') || '', appId: u.searchParams.get('applicationId') || '', header: req.headers()['accesskey'] || '' });
@@ -102,18 +108,39 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
   rec('T1 시트에 제품명 검색칸·버튼이 있고 44px 터치 타겟', ui.open && ui.input && ui.button === '이미지·가격 찾기' && ui.h >= 44 && ui.typed === 'search', JSON.stringify(ui));
   rec('T1b 설정 링크 이름이 AI · 검색 설정으로 바뀌었다', ui.settings === 'AI · 검색 설정', ui.settings);
 
-  // T2 — 키가 없을 때: 지어내지 않고 폴백(사전·웹 검색 링크)
+  // T2 — 키가 없을 때: 기본 무료 검색(프록시)으로 바로 찾는다
   await page.fill('#shopSearchInput', '휴족시간');
   await page.locator('#shopSearchGo').click();
-  await page.waitForTimeout(500);
+  await page.waitForSelector('#shopSearchResults:not([hidden])', { timeout: 15000 });
+  await page.waitForTimeout(400);
   const noKey = await page.evaluate(() => ({
     status: document.querySelector('#shopSearchStatus').textContent,
     shown: !document.querySelector('#shopSearchResults').hidden,
-    web: !document.querySelector('#shopWebLink').hidden,
-    href: document.querySelector('#shopWebLink').getAttribute('href') || ''
+    count: document.querySelectorAll('#shopSearchResults .shop-result').length,
+    first: document.querySelector('#shopSearchResults .shop-result strong')?.textContent || '',
+    meta: document.querySelector('#shopSearchResults .shop-result em')?.textContent || '',
+    img: document.querySelector('#shopSearchResults .shop-result img')?.getAttribute('src') || '',
+    web: !document.querySelector('#shopWebLink').hidden
   }));
-  rec('T2 키가 없으면 그 사실을 말하고 라쿠텐을 부르지 않는다', /라쿠텐 키가 없어요/.test(noKey.status) && !noKey.shown && state.rakuten.length === 0, `${noKey.status.slice(0, 40)} / 호출 ${state.rakuten.length}`);
-  rec('T2b 웹에서 가격을 찾아볼 링크를 띄운다(일본어 검색어)', noKey.web && /^https:\/\/www\.google\.com\/search\?q=/.test(noKey.href) && /%E4%BC%91%E8%B6%B3/.test(noKey.href), noKey.href);
+  rec('T2 키가 없어도 기본 무료 검색으로 라쿠텐 후보를 받아 온다', state.proxy.length === 1 && noKey.shown && noKey.count === 2 && state.rakuten.length === 0, `프록시 ${state.proxy.length}회 · 후보 ${noKey.count}건 · API ${state.rakuten.length}회`);
+  rec('T2b 무료 검색에는 일본어 검색어(q)와 limit 만 보낸다(내 데이터 없음)', /休足時間/.test(state.proxy[0].q) && state.proxy[0].limit === '6' && !/journey|token|key/i.test(state.proxy[0].url), state.proxy[0] ? state.proxy[0].url.slice(0, 120) : 'no call');
+  rec('T2c 기본 무료 검색 후보도 사진·이름·엔화 가격으로 보인다', noKey.count === 2 && /휴족시간/.test(noKey.first) && /¥980/.test(noKey.meta) && /thumbnail\.image\.rakuten\.co\.jp/.test(noKey.img), `${noKey.first} / ${noKey.meta}`);
+
+  // T2d — 키가 없을 때 AI · 검색 설정: "기본 무료 일본 상품 검색 연결됨" + 연결 확인이 프록시로 시험
+  await page.locator('#shopAiKeyLink').click();
+  await page.waitForTimeout(250);
+  const keylessSettings = await page.evaluate(() => ({
+    open: document.querySelector('#shopKeyDialog').open,
+    state: document.querySelector('#shopRakutenState').textContent
+  }));
+  rec('T2d 키가 없어도 설정 창이 기본 무료 검색 연결됨을 보여 준다', keylessSettings.open && /기본 무료 일본 상품 검색이 연결/.test(keylessSettings.state), keylessSettings.state.slice(0, 50));
+  state.proxy = [];
+  await page.locator('#shopKeyTest').click();
+  await page.waitForTimeout(1600);
+  const proxyTest = await page.evaluate(() => document.querySelector('#shopRakutenState').textContent);
+  rec('T2e 연결 확인이 무료 검색 서버를 한 번 시험한다', /기본 무료 검색 정상/.test(proxyTest) && state.proxy.length === 1, proxyTest.slice(0, 60));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
 
   // T3 — 설정 시트: 라쿠텐 applicationId·accessKey 저장(이 기기에만)
   await page.locator('#shopAiKeyLink').click();
@@ -126,7 +153,7 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
     state: document.querySelector('#shopRakutenState').textContent,
     link: document.querySelector('#shopKeyForm a[href*="webservice.rakuten.co.jp"]') ? true : false
   }));
-  rec('T3 설정 창이 AI · 검색 설정이고 라쿠텐 두 칸(비밀번호 입력)과 발급 안내가 있다', settings.open && settings.title === 'AI · 검색 설정' && settings.id && settings.key === 'password' && settings.link && /라쿠텐 키가 없어요/.test(settings.state), JSON.stringify(settings));
+  rec('T3 설정 창이 AI · 검색 설정이고 라쿠텐 두 칸(비밀번호 입력)과 발급 안내가 있다', settings.open && settings.title === 'AI · 검색 설정' && settings.id && settings.key === 'password' && settings.link && /기본 무료 일본 상품 검색이 연결/.test(settings.state), JSON.stringify(settings));
   await page.fill('#shopRakutenId', '11111111-2222-3333-4444-555555555555');
   await page.fill('#shopRakutenKey', 'pk_test_access_key');
   await page.screenshot({ path: path.join(SHOTS, 'shop-search-settings-390.png') });
