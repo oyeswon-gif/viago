@@ -341,5 +341,18 @@ check('R32 검색: 키가 없으면 지어내지 않고 사전·번역·웹 검�
   /라쿠텐 키가 없어요/.test(html) && /webservice\.rakuten\.co\.jp/.test(html) &&
   /applicationId\(UUID\)|Application ID\(UUID\)|Application ID/.test(html));
 
+// R34 — v64: 한국어 별명을 일본 정식 상품명으로 먼저 바꾼다 + 한글을 그대로 라쿠텐에 보내지 않는다 (M34)
+check('R34 별명 사전: 동전파스→ロイヒつぼ膏 등 한국어 별명·일본 정식 상품명 표가 엔진에 있다',
+  /var NICKNAMES = \[/.test(shopAi) && /\['동전파스', 'ロイヒつぼ膏'\]/.test(shopAi) &&
+  /function nicknameHit/.test(shopAi) && /NICKNAMES: NICKNAMES/.test(shopAi));
+check('R34 검색어: 별명을 사전 원어보다 먼저/함께 후보로 넣고, 수량을 일본 표기로 붙인다',
+  /var nick = nicknameHit\(raw\)/.test(shopAi) && /withJapaneseSize/.test(shopAi) &&
+  /\['휴족시간', '休足時間'\]/.test(shopAi) && /\['안약', 'ロート リセ'\]/.test(shopAi));
+check('R34 화면: 사전에 없는 한국어는 라쿠텐에 그대로 보내지 않고 안내한다(queries.push(input) 금지)',
+  !/queries\.push\(input\)/.test(html) && /사전에 없는 이름이에요/.test(html) && /\[가-힣\]/.test(html));
+check('R34 화면: 키가 있는 기기에서는 Gemini 에게 직역이 아닌 일본 정식 상품명으로 물어본다',
+  /function shopJapaneseQuery/.test(html) && /직역하지 마라/.test(html) && /동전파스=ロイヒつぼ膏/.test(html) &&
+  /SHOP_QUERY_SCHEMA/.test(html) && /shopJapaneseQuery\(input\)/.test(html));
+
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);

@@ -49,7 +49,7 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'ko-KR', timezoneId: 'Asia/Tokyo' });
 
-  const state = { rakuten: [], proxy: [], translate: null, translateCalls: [], error: null };
+  const state = { rakuten: [], proxy: [], translate: null, translateCalls: [], gemini: [], geminiReply: null, error: null };
   await ctx.route('**/*', route => {
     const req = route.request();
     const u = new URL(req.url());
@@ -73,6 +73,12 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
       state.translateCalls.push(u.href);
       if (!state.translate) return route.abort();
       return route.fulfill({ status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }, body: JSON.stringify(state.translate) });
+    }
+    // Gemini — 검색어 변환(v64)·사진 정리에서만 부른다. 무엇을 물었는지 기록하고 모의 답을 준다.
+    if (/^generativelanguage\.googleapis\.com$/.test(host)) {
+      state.gemini.push({ url: u.href, body: req.postData() || '' });
+      if (!state.geminiReply) return route.abort();
+      return route.fulfill({ status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }, body: JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(state.geminiReply) }] }, groundingMetadata: {} }] }) });
     }
     return route.abort();
   });
@@ -125,6 +131,20 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
   rec('T2 키가 없어도 기본 무료 검색으로 라쿠텐 후보를 받아 온다', state.proxy.length === 1 && noKey.shown && noKey.count === 2 && state.rakuten.length === 0, `프록시 ${state.proxy.length}회 · 후보 ${noKey.count}건 · API ${state.rakuten.length}회`);
   rec('T2b 무료 검색에는 일본어 검색어(q)와 limit 만 보낸다(내 데이터 없음)', /休足時間/.test(state.proxy[0].q) && state.proxy[0].limit === '6' && !/journey|token|key/i.test(state.proxy[0].url), state.proxy[0] ? state.proxy[0].url.slice(0, 120) : 'no call');
   rec('T2c 기본 무료 검색 후보도 사진·이름·엔화 가격으로 보인다', noKey.count === 2 && /휴족시간/.test(noKey.first) && /¥980/.test(noKey.meta) && /thumbnail\.image\.rakuten\.co\.jp/.test(noKey.img), `${noKey.first} / ${noKey.meta}`);
+
+  // T2f — v64: 한국어 별명(동전파스) → 일본 정식 상품명(ロイヒつぼ膏)으로 묻는다
+  state.proxy = [];
+  await page.fill('#shopSearchInput', '동전파스');
+  await page.locator('#shopSearchGo').click();
+  await page.waitForSelector('#shopSearchResults:not([hidden])', { timeout: 15000 });
+  await page.waitForTimeout(300);
+  const alias = await page.evaluate(() => ({
+    status: document.querySelector('#shopSearchStatus').textContent,
+    count: document.querySelectorAll('#shopSearchResults .shop-result').length
+  }));
+  rec('T2f 동전파스 검색은 한글이 아니라 ロイヒつぼ膏 로 라쿠텐에 묻는다(엉뚱한 상품이 오지 않게)',
+    state.proxy.length === 1 && state.proxy[0].q === 'ロイヒつぼ膏' && !/[가-힣]/.test(state.proxy[0].q) && alias.count === 2,
+    `q=${state.proxy[0] ? state.proxy[0].q : 'no call'} · 후보 ${alias.count}`);
 
   // T2d — 키가 없을 때 AI · 검색 설정: "기본 무료 일본 상품 검색 연결됨" + 연결 확인이 프록시로 시험
   await page.locator('#shopAiKeyLink').click();
@@ -267,12 +287,53 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
   await page.waitForTimeout(300);
   await page.locator('#shopAiOpen').click();
   await page.waitForTimeout(300);
-  await page.fill('#shopSearchInput', '없는상품이름');
+  await page.fill('#shopSearchInput', 'ゼンゼン無い商品XYZ');
   await page.locator('#shopSearchGo').click();
   await page.waitForTimeout(900);
   const empty = await page.evaluate(() => ({ status: document.querySelector('#shopSearchStatus').textContent, web: !document.querySelector('#shopWebLink').hidden }));
   rec('T8 결과가 없으면 없다고 말하고 웹 검색으로 넘긴다', /상품이 없어요/.test(empty.status) && empty.web, empty.status.slice(0, 60));
   await page.screenshot({ path: path.join(SHOTS, 'shop-search-empty-390.png') });
+
+  // T10 — v64: 사전에 없는 한국어 이름은 **한글 그대로 라쿠텐에 보내지 않는다** (글자로 흩어 맞혀 엉뚱한 상품이 왔다)
+  await page.evaluate(() => {
+    localStorage.removeItem('journey-note-shop-rakuten-appid');
+    localStorage.removeItem('journey-note-shop-rakuten-accesskey');
+    localStorage.removeItem('journey-note-shop-ai-key');
+  });
+  await page.locator('#shopCancel').click();
+  await page.waitForTimeout(300);
+  await page.locator('#shopAiOpen').click();
+  await page.waitForTimeout(300);
+  state.proxy = []; state.gemini = [];
+  await page.fill('#shopSearchInput', '없는상품이름');
+  await page.locator('#shopSearchGo').click();
+  await page.waitForTimeout(700);
+  const unknownKo = await page.evaluate(() => ({
+    status: document.querySelector('#shopSearchStatus').textContent,
+    web: !document.querySelector('#shopWebLink').hidden,
+    shown: !document.querySelector('#shopSearchResults').hidden
+  }));
+  rec('T10 사전에 없는 한국어는 한글 그대로 라쿠텐에 보내지 않고 사진·일본어 이름을 안내한다',
+    /사전에 없는 이름이에요/.test(unknownKo.status) && state.proxy.length === 0 && state.gemini.length === 0 && unknownKo.web && !unknownKo.shown,
+    `${unknownKo.status.slice(0, 50)} · 프록시 ${state.proxy.length}회 · AI ${state.gemini.length}회`);
+
+  // T11 — v64: 사전에 없는 한국어 + Gemini 키 = '일본 정식 상품명'으로 바꿔 찾는다(직역 금지)
+  state.geminiReply = { query: 'ロイヒつぼ膏' };
+  state.proxy = []; state.gemini = [];
+  await page.evaluate(() => localStorage.setItem('journey-note-shop-ai-key', 'test-gemini-key'));
+  await page.fill('#shopSearchInput', '무릎에 붙이는 파스');
+  await page.locator('#shopSearchGo').click();
+  await page.waitForSelector('#shopSearchResults:not([hidden])', { timeout: 15000 });
+  await page.waitForTimeout(400);
+  const viaAi = await page.evaluate(() => ({
+    status: document.querySelector('#shopSearchStatus').textContent,
+    count: document.querySelectorAll('#shopSearchResults .shop-result').length
+  }));
+  rec('T11 사전에 없는 한국어 이름은 Gemini 에게 직역이 아닌 일본 정식 상품명으로 물어본다',
+    state.gemini.length === 1 && /직역하지 마라/.test(state.gemini[0].body) && /동전파스=ロイヒつぼ膏/.test(state.gemini[0].body) && state.proxy.length === 1 && state.proxy[0].q === 'ロイヒつぼ膏' && viaAi.count === 2,
+    `AI ${state.gemini.length}회 · q=${state.proxy[0] ? state.proxy[0].q : 'no call'} · 후보 ${viaAi.count}`);
+  await page.evaluate(() => localStorage.removeItem('journey-note-shop-ai-key'));
+  state.geminiReply = null;
 
   rec('T9 콘솔 오류 없이 동작한다', errors.length === 0, errors.slice(0, 3).join(' | ') || '0건');
 
