@@ -348,11 +348,28 @@ check('R34 별명 사전: 동전파스→ロイヒつぼ膏 등 한국어 별명
 check('R34 검색어: 별명을 사전 원어보다 먼저/함께 후보로 넣고, 수량을 일본 표기로 붙인다',
   /var nick = nicknameHit\(raw\)/.test(shopAi) && /withJapaneseSize/.test(shopAi) &&
   /\['휴족시간', '休足時間'\]/.test(shopAi) && /\['안약', 'ロート リセ'\]/.test(shopAi));
-check('R34 화면: 사전에 없는 한국어는 라쿠텐에 그대로 보내지 않고 안내한다(queries.push(input) 금지)',
-  !/queries\.push\(input\)/.test(html) && /사전에 없는 이름이에요/.test(html) && /\[가-힣\]/.test(html));
+check('R34 화면: 사전에 없는 한국어는 라쿠텐에 그대로 보내지 않고, 번역까지 실패했을 때만 안내한다(queries.push(input) 금지)',
+  !/queries\.push\(input\)/.test(html) && /이름을 일본어로 바꾸지 못했습니다|이름을 일본어로 바꾸지 못했어요/.test(html) && /\[가-힣\]/.test(html));
 check('R34 화면: 키가 있는 기기에서는 Gemini 에게 직역이 아닌 일본 정식 상품명으로 물어본다',
   /function shopJapaneseQuery/.test(html) && /직역하지 마라/.test(html) && /동전파스=ロイヒつぼ膏/.test(html) &&
   /SHOP_QUERY_SCHEMA/.test(html) && /shopJapaneseQuery\(input\)/.test(html));
+
+// R35 — v66: 사전에 없는 한국어를 일본어로 바꿔 찾는다(검색을 막지 않는다) (12-04 재원 님 "루이비통 넥터이 검색이 안 된다")
+check('R35 미등록 한국어: 브랜드·품목 낱말 표와 koreanQuery 가 엔진에 있다(루이비통·넥타이 등)',
+  /var BRANDS = \[/.test(shopAi) && /\['루이비통', 'ルイヴィトン'\]/.test(shopAi) &&
+  /\['넥타이', 'ネクタイ'\]/.test(shopAi) && /\['향수', '香水'\]/.test(shopAi) &&
+  /var GOODS = \[/.test(shopAi) && /function koreanQuery/.test(shopAi) && /koreanQuery: koreanQuery/.test(shopAi) &&
+  /function nearestKoWord/.test(shopAi) && /var KO_WORDS = BRANDS\.concat\(GOODS, KO_JA, NICKNAMES\)/.test(shopAi));
+check('R35 미등록 한국어: 무료 번역 폴백(ko→ja 세 곳)과 번역어 표시·오프라인 캐시가 화면에 있다',
+  /function shopTranslateQuery/.test(html) &&
+  /clients5\.google\.com\/translate_a\/t\?client=dict-chrome-ex&sl=ko&tl=ja/.test(html) &&
+  /translate\.googleapis\.com\/translate_a\/single\?client=gtx&sl=ko&tl=ja/.test(html) &&
+  /api\.mymemory\.translated\.net\/get\?q=\$\{q\}&langpair=ko\|ja/.test(html) &&
+  /journey-note-shop-tr-ja/.test(html) && /로 찾았어요/.test(html));
+check('R35 미등록 한국어: 사전 낱말 → Gemini → 무료 번역 순서로 가고, 낱말 표로 온전히 바뀌면 번역을 부르지 않는다',
+  /const dict=engine&&engine\.koreanQuery\?engine\.koreanQuery\(input\):null/.test(html) &&
+  /const byDictionary=!!\(dict&&dict\.exact\)/.test(html) && /if\(korean&&!byDictionary\)\{/.test(html) &&
+  /japanese=await shopJapaneseQuery\(input\)/.test(html) && /japanese=await shopTranslateQuery\(input\)/.test(html));
 
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);

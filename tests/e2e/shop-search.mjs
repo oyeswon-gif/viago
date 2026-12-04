@@ -42,6 +42,11 @@ const srv = http.createServer((q, r) => {
 });
 
 const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(value));
+// v66 — 명품(루이비통) 검색은 라쿠텐 후보도 명품 쪽이다. `ルイヴィトン` 이 들어간 검색에는 이 응답을 준다.
+const LV_JSON = { ok: true, count: 2, items: [
+  { title: '【極美品】ルイ・ヴィトン LOUIS VUITTON ネクタイ モノグラム メンズ シルク ネイビー【中古】', price: 17280, imageUrl: 'https://thumbnail.image.rakuten.co.jp/@0_mall/modestlord/cabinet/lv-tie-1.jpg', shopName: 'MODEST LORD 仙台 楽天市場店', itemUrl: 'https://item.rakuten.co.jp/modestlord/lv-tie-1/' },
+  { title: 'ルイヴィトン ネクタイ クラヴァット シルク100％ モノグラム ダミエ', price: 22800, imageUrl: 'https://thumbnail.image.rakuten.co.jp/@0_mall/f-and-s/cabinet/lv-tie-2.jpg', shopName: 'ブランド古着のF&S', itemUrl: 'https://item.rakuten.co.jp/f-and-s/lv-tie-2/' }
+] };
 
 (async () => {
   fs.mkdirSync(SHOTS, { recursive: true });
@@ -58,7 +63,8 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
     // 기본 무료 검색 서버(VIAGO Apps Script 프록시) — 요청을 기록하고 모의 응답을 준다.
     if (/^script\.google\.com$/.test(host) || /^script\.googleusercontent\.com$/.test(host)) {
       state.proxy.push({ url: u.href, q: u.searchParams.get('q') || '', limit: u.searchParams.get('limit') || '' });
-      return route.fulfill({ status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }, body: JSON.stringify(PROXY_JSON) });
+      const reply = /ルイヴィトン|ルイ・ヴィトン/.test(u.searchParams.get('q') || '') ? LV_JSON : PROXY_JSON;
+      return route.fulfill({ status: 200, headers: { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }, body: JSON.stringify(reply) });
     }
     // 라쿠텐 상품 검색 — 요청을 기록하고 모의 응답을 준다.
     if (/openapi\.rakuten\.co\.jp|app\.rakuten\.co\.jp/.test(host)) {
@@ -313,8 +319,8 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
     web: !document.querySelector('#shopWebLink').hidden,
     shown: !document.querySelector('#shopSearchResults').hidden
   }));
-  rec('T10 사전에 없는 한국어는 한글 그대로 라쿠텐에 보내지 않고 사진·일본어 이름을 안내한다',
-    /사전에 없는 이름이에요/.test(unknownKo.status) && state.proxy.length === 0 && state.gemini.length === 0 && unknownKo.web && !unknownKo.shown,
+  rec('T10 사전에 없는 한국어는 한글 그대로 라쿠텐에 보내지 않고, 번역까지 실패했을 때만 안내한다',
+    /이름을 일본어로 바꾸지 못했어요/.test(unknownKo.status) && state.proxy.length === 0 && state.gemini.length === 0 && unknownKo.web && !unknownKo.shown,
     `${unknownKo.status.slice(0, 50)} · 프록시 ${state.proxy.length}회 · AI ${state.gemini.length}회`);
 
   // T11 — v64: 사전에 없는 한국어 + Gemini 키 = '일본 정식 상품명'으로 바꿔 찾는다(직역 금지)
@@ -335,8 +341,87 @@ const yen = value => '¥' + new Intl.NumberFormat('ko-KR').format(Math.round(val
   await page.evaluate(() => localStorage.removeItem('journey-note-shop-ai-key'));
   state.geminiReply = null;
 
-  rec('T9 콘솔 오류 없이 동작한다', errors.length === 0, errors.slice(0, 3).join(' | ') || '0건');
+  // T12 — v66: 사전에 없는 한국어도 브랜드·품목 낱말 표로 일본어가 되면 **번역 API 없이** 바로 찾는다
+  //   재원 님 12-04: `루이비통 넥터이` 를 찾으니 "사전에 없는 이름이에요" 로 막혔다.
+  state.proxy = []; state.gemini = []; state.translateCalls = []; state.translate = null;
+  await page.evaluate(() => { const b = document.querySelector('#shopSearchResults'); b.hidden = true; b.innerHTML = ''; });
+  await page.fill('#shopSearchInput', '루이비통 넥타이');
+  await page.locator('#shopSearchGo').click();
+  await page.waitForSelector('#shopSearchResults:not([hidden])', { timeout: 15000 });
+  await page.waitForTimeout(400);
+  const lv = await page.evaluate(() => ({
+    status: document.querySelector('#shopSearchStatus').textContent,
+    count: document.querySelectorAll('#shopSearchResults .shop-result').length,
+    first: document.querySelector('#shopSearchResults .shop-result strong')?.textContent || '',
+    meta: document.querySelector('#shopSearchResults .shop-result em')?.textContent || '',
+    img: document.querySelector('#shopSearchResults .shop-result img')?.getAttribute('src') || ''
+  }));
+  rec('T12 루이비통 넥타이 → ルイヴィトン ネクタイ 로 라쿠텐에서 찾는다(한글 직송·안내 문구 없음)',
+    state.proxy.length === 1 && state.proxy[0].q === 'ルイヴィトン ネクタイ' && lv.count === 2 && !/사전에 없는/.test(lv.status),
+    `q=${state.proxy[0] ? state.proxy[0].q : 'no call'} · 후보 ${lv.count} · ${lv.status.slice(0, 40)}`);
+  rec('T12b 바꿔서 찾은 일본어 검색어를 상태줄에 보여 준다(무엇으로 찾았는지)',
+    /ルイヴィトン ネクタイ/.test(lv.status) && /찾았어요/.test(lv.status), lv.status.slice(0, 60));
+  rec('T12c 후보가 사진·엔화 가격으로 보인다', lv.count === 2 && /¥17,280/.test(lv.meta) && /thumbnail\.image\.rakuten\.co\.jp/.test(lv.img), `${lv.first} / ${lv.meta}`);
+  rec('T12d 낱말 표로 온전히 바뀌면 무료 번역·Gemini 를 부르지 않는다', state.translateCalls.length === 0 && state.gemini.length === 0,
+    `번역 ${state.translateCalls.length}회 · AI ${state.gemini.length}회`);
 
+  // T12e — 한 글자 오타(재원 님이 실제로 적은 `넥터이`)도 사전에서 바로잡아 같은 검색어로 간다
+  state.proxy = []; state.translateCalls = [];
+  await page.evaluate(() => { const b = document.querySelector('#shopSearchResults'); b.hidden = true; b.innerHTML = ''; });
+  await page.fill('#shopSearchInput', '루이비통 넥터이');
+  await page.locator('#shopSearchGo').click();
+  await page.waitForSelector('#shopSearchResults:not([hidden])', { timeout: 15000 });
+  await page.waitForTimeout(300);
+  rec('T12e 한 글자 오타(루이비통 넥터이)도 번역이 막히면 사전으로 바로잡아 ルイヴィトン ネクタイ 로 찾는다',
+    state.proxy.length === 1 && state.proxy[0].q === 'ルイヴィトン ネクタイ' && !/[가-힣]/.test(state.proxy[0].q),
+    `q=${state.proxy[0] ? state.proxy[0].q : 'no call'} · 번역 ${state.translateCalls.length}회`);
+
+  // T12f — 후보를 누르면 이름이 `한국어(원어)` 로 채워진다(번역 모의: ルイ・ヴィトン … → 루이비통 넥타이)
+  state.translate = [[['루이비통 넥타이', 'ルイ・ヴィトン ネクタイ モノグラム メンズ シルク ネイビー']]];
+  await page.locator('#shopSearchResults .shop-result').first().click();
+  await page.waitForTimeout(700);
+  const lvPicked = await page.evaluate(() => ({
+    name: document.querySelector('#shopName').value,
+    price: document.querySelector('#shopPrice').value,
+    img: document.querySelector('#shopPhotoPreview img')?.getAttribute('src') || '',
+    status: document.querySelector('#shopAiStatus').textContent
+  }));
+  rec('T12f 고른 명품 후보가 한국어(원어) 이름·엔화 가격·사진으로 채워진다',
+    /^루이비통 넥타이\(/.test(lvPicked.name) && /ルイ・ヴィトン/.test(lvPicked.name) && /17,?280/.test(lvPicked.price) && /thumbnail\.image\.rakuten\.co\.jp/.test(lvPicked.img),
+    `${lvPicked.name.slice(0, 50)} / ${lvPicked.price}`);
+  await page.screenshot({ path: path.join(SHOTS, 'shop-search-lv-filled-390.png') });
+  state.translate = null;
+
+  // T13 — 낱말 표에 없는 한국어는 무료 번역(ko→ja)으로 바꾼 뒤 라쿠텐에 묻는다(키 없이)
+  state.proxy = []; state.translateCalls = []; state.translate = [[['白いスニーカー', '흰색 스니커즈 신발']]];
+  await page.evaluate(() => { const b = document.querySelector('#shopSearchResults'); b.hidden = true; b.innerHTML = ''; });
+  await page.locator('#shopSearchInput').fill('흰색 스니커즈 신발');
+  await page.locator('#shopSearchGo').click();
+  await page.waitForSelector('#shopSearchResults:not([hidden])', { timeout: 15000 });
+  await page.waitForTimeout(300);
+  const viaFree = await page.evaluate(() => ({
+    status: document.querySelector('#shopSearchStatus').textContent,
+    count: document.querySelectorAll('#shopSearchResults .shop-result').length
+  }));
+  rec('T13 사전에 일부만 걸린 한국어는 무료 번역(ko→ja)으로 바꿔 찾는다',
+    state.translateCalls.length >= 1 && /langpair=ko\|ja|tl=ja/.test(state.translateCalls[0]) && state.proxy.length === 1 && state.proxy[0].q === '白いスニーカー' && viaFree.count === 2,
+    `번역 ${state.translateCalls.length}회 · q=${state.proxy[0] ? state.proxy[0].q : 'no call'} · 후보 ${viaFree.count}`);
+  state.translate = null;
+
+  // T13b — 번역까지 완전히 실패했을 때만 안내를 띄우고, 한글은 보내지 않는다
+  state.proxy = [];
+  await page.evaluate(() => { const b = document.querySelector('#shopSearchResults'); b.hidden = true; b.innerHTML = ''; });
+  await page.locator('#shopSearchInput').fill('흰색 스니커즈 신발');
+  await page.evaluate(() => localStorage.removeItem('journey-note-shop-tr-ja'));
+  await page.locator('#shopSearchGo').click();
+  await page.waitForTimeout(2600);
+  const allFailed = await page.evaluate(() => ({ status: document.querySelector('#shopSearchStatus').textContent, web: !document.querySelector('#shopWebLink').hidden }));
+  // T13b — 번역이 실패해도 낱말 표로 바뀐 부분이 있으면 그것으로 찾는다(한글 직송은 여전히 금지)
+  rec('T13b 번역이 실패해도 낱말 표로 바뀐 부분이 있으면 그것으로 찾는다(한글 직송 없음)',
+    state.proxy.length === 1 && state.proxy[0].q === 'スニーカー 靴' && !/[가-힣]/.test(state.proxy[0].q) && allFailed.web === false,
+    `q=${state.proxy[0] ? state.proxy[0].q : 'no call'} · 프록시 ${state.proxy.length}회 · ${allFailed.status.slice(0, 40)}`);
+
+  rec('T9 콘솔 오류 없이 동작한다', errors.length === 0, errors.slice(0, 3).join(' | ') || '0건');
   await browser.close();
   srv.close();
   const passed = results.filter(r => r.ok).length;

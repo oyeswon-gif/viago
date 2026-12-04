@@ -7,14 +7,14 @@
   <!-- 2026-11-16 v34: iOS 시작 화면(apple-touch-startup-image) 7종을 #launchCover 와 같은 그림(새 지구본 아이콘 + VIAGO + 함께 떠나는 여행)으로 다시 만들어 연결했다.
        v32 에서 링크를 걷어낸 뒤 홈 화면에서 앱을 누르면 iOS 가 예전 파란 화살표 스플래시를 0.5초 먼저 띄웠다(재원 님 제보).
        그림은 tools/gen-splash.mjs 로 journey-design.css 의 #launchCover 규칙 그대로 3배 해상도로 다시 그린다. -->
-  <link rel="apple-touch-startup-image" href="./splash/375x812.png?v=111" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/390x844.png?v=111" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/393x852.png?v=111" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/402x874.png?v=111" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=111" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=111" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/430x932.png?v=111" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-  <link rel="apple-touch-startup-image" href="./splash/440x956.png?v=111" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/375x812.png?v=112" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/390x844.png?v=112" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/393x852.png?v=112" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/402x874.png?v=112" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=112" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/414x896.png?v=112" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/430x932.png?v=112" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+  <link rel="apple-touch-startup-image" href="./splash/440x956.png?v=112" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -24,11 +24,11 @@
   <meta name="color-scheme" content="light" />
   <meta name="format-detection" content="telephone=no,date=no,address=no" />
   <!-- 2026-11-16 v30: 하단 탭 '지도' → '정산' (정산·가계부 탭). 지도 패널·setView('map')은 그대로 두고 일정 탭의 전체 동선으로 들어간다 -->
-  <link rel="manifest" href="./manifest.webmanifest?v=111" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./app-icon-180.png?v=111" />
-  <link rel="icon" href="./app-icon.svg?v=111" type="image/svg+xml" />
-  <link rel="icon" type="image/png" sizes="32x32" href="./app-icon-32.png?v=111" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png?v=111" />
+  <link rel="manifest" href="./manifest.webmanifest?v=112" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./app-icon-180.png?v=112" />
+  <link rel="icon" href="./app-icon.svg?v=112" type="image/svg+xml" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./app-icon-32.png?v=112" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./app-icon-192.png?v=112" />
 
   <meta name="description" content="지인들과 함께 일정을 정리하고 Google 지도로 바로 길찾는 개인 여행 앱" />
   <title>viago</title>
@@ -143,7 +143,7 @@
       </div>
     </header>
 
-    <div id="launchCover" aria-hidden="true"><div class="launch-logo"><img class="launch-mark" src="./app-icon-180.png?v=111" alt="" width="72" height="72" decoding="async" /><strong>VIAGO</strong><span>함께 떠나는 여행</span></div></div>
+    <div id="launchCover" aria-hidden="true"><div class="launch-logo"><img class="launch-mark" src="./app-icon-180.png?v=112" alt="" width="72" height="72" decoding="async" /><strong>VIAGO</strong><span>함께 떠나는 여행</span></div></div>
     <div id="bootState"><div id="bootMessage" role="status">저장된 여행을 확인하고 있어요.</div><form id="inviteRecovery" hidden><label for="recoveryLink">받은 전체 초대 링크</label><input id="recoveryLink" type="url" required autocomplete="off" placeholder="https://…/viago/#invite=…" style="width:100%;min-width:0;margin:12px 0;padding:14px;border:1px solid #dce2e8;border-radius:12px"><button class="confirm" style="width:100%" type="submit">초대 링크로 여행 열기</button><p id="recoveryError" role="alert"></p></form></div>
     <section class="trip-head">
       <div class="eyebrow-row"><div class="eyebrow" id="tripDday">D-86</div><button class="trip-change" id="tripPickerBtn">여행 변경</button></div>
@@ -452,11 +452,11 @@
     </div>
   </div>
 <script>window.VIAGO_BUILD={"projectId":"wedding-ring-app-810cd","firebaseApiKey":"AIzaSyAsuMM6ABQG8oGF06gSLj8-2w9NotH6Edg","roomCode":"v1-06e9cc03c400af45d41def7c87d05628"};</script>
-  <script src="./journey-sync.js?v=111"></script>
-  <script src="./viago-auth-client.js?v=111"></script>
-  <script src="./viago-auth-firebase.js?v=111"></script>
-  <script src="./viago-expense-ocr.js?v=111"></script>
-  <script src="./viago-shop-ai.js?v=111"></script>
+  <script src="./journey-sync.js?v=112"></script>
+  <script src="./viago-auth-client.js?v=112"></script>
+  <script src="./viago-auth-firebase.js?v=112"></script>
+  <script src="./viago-expense-ocr.js?v=112"></script>
+  <script src="./viago-shop-ai.js?v=112"></script>
   <script>
     const initialDays=[
       {date:'',dow:'',title:'새 여행',summary:'',places:[]}
@@ -2962,7 +2962,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     //   라쿠텐 개발자 키가 없어도 바로 쓰고, 키를 넣으면 공식 API 를 먼저 쓴다.
     const SHOP_RAKUTEN_PROXY='https://script.google.com/macros/s/AKfycby4gV0QdsA0iR1ESJmg_XthhtdbHBsRFy-ntLF6i_o9QW30NbchmNI1KNnsWB8BX8UH-A/exec';
     const SHOP_PROXY_TIMEOUT=20000;
-    let shopResults=[],shopSearchBusy=false;
+    let shopResults=[],shopSearchBusy=false,shopLastSearchInput='';
     function shopRakutenId(){try{return String(localStorage.getItem(SHOP_RAKUTEN_ID)||'').trim()}catch(e){return ''}}
     function shopRakutenKey(){try{return String(localStorage.getItem(SHOP_RAKUTEN_KEY)||'').trim()}catch(e){return ''}}
     // 기본 무료 검색 서버 호출 — 검색어만 보내고, 돌아온 JSON 을 화면이 쓰는 상품 모양으로 바꾼다.
@@ -3071,6 +3071,8 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       if(!name){
         let ko='';try{ko=await shopTranslate(short)}catch(e){}
         name=(ko&&cleanKo(short,ko))||short.slice(0,80);
+        // 번역이 막혔을 때도 이름이 일본어로만 남지 않게 한다 — 사용자가 적은 한국어를 앞에 둔다(v66).
+        if(!ko&&shopLastSearchInput&&/[\uac00-\ud7a3]/.test(shopLastSearchInput)&&!/[\uac00-\ud7a3]/.test(name))name=`${shopLastSearchInput}(${short})`.slice(0,80);
       }
       if(name)$('#shopName').value=name;
       shopSetStatus(`라쿠텐에서 가져왔어요 · ${item.shop||'상점'}${Number(item.priceJpy)>0?' · '+shopYen(item.priceJpy):''} · 고쳐서 저장하세요`);
@@ -3100,25 +3102,123 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         return japanese.slice(0,60);
       }catch(error){return ''}
     }
+    // ── 사전에 없는 한국어 → 일본어 검색어 (v66) ─────────────────────────
+    //   12-04 재원 님 제보: `루이비통 넥터이` 를 찾으니 "사전에 없는 이름이에요" 로 막혔다.
+    //   v64 가 한글 직송을 막으면서 번역 폴백까지 함께 막았기 때문이다. 이제는 막지 않고 바꾼다.
+    //   순서: ① 낱말 표(engine.koreanQuery · 무료·오프라인) ② Gemini(키가 있는 기기) ③ 무료 번역 세 곳.
+    //   셋 다 실패했을 때만 안내를 띄운다. 바뀐 일본어는 상태줄에 그대로 보여 준다(무엇으로 찾았는지).
+    const SHOP_TRQ_KEY='journey-note-shop-tr-ja',SHOP_TRQ_TTL=30*24*60*60*1000;
+    function shopTrqStore(){try{const raw=JSON.parse(localStorage.getItem(SHOP_TRQ_KEY)||'{}');return raw&&typeof raw==='object'?raw:{}}catch(e){return{}}}
+    function shopTrqGet(query){const hit=shopTrqStore()[query];if(!hit)return '';if(Date.now()-Number(hit.at||0)>SHOP_TRQ_TTL)return '';return String(hit.ja||'')}
+    function shopTrqPut(query,ja){
+      try{const map=shopTrqStore();map[query]={ja,at:Date.now()};const keys=Object.keys(map);if(keys.length>160)keys.slice(0,keys.length-160).forEach(key=>delete map[key]);localStorage.setItem(SHOP_TRQ_KEY,JSON.stringify(map))}catch(e){}
+    }
+    // 번역 응답 모양은 엔드포인트마다 다르다 — ["…"](clients5) · [[["…"]]](gtx) · {responseData:{translatedText}}(MyMemory).
+    function shopTrqPick(data){
+      if(!data)return '';
+      if(typeof data==='string')return data;
+      if(Array.isArray(data)){
+        if(typeof data[0]==='string')return data.join('');
+        if(Array.isArray(data[0])){
+          if(Array.isArray(data[0][0]))return data[0].map(row=>String((row&&row[0])||'')).join('');
+          return data[0].map(row=>Array.isArray(row)?String(row[0]||''):'').join('');
+        }
+        return '';
+      }
+      if(data.responseData&&data.responseData.translatedText)return String(data.responseData.translatedText);
+      if(data.sentences)return data.sentences.map(s=>String((s&&s.trans)||'')).join('');
+      return '';
+    }
+    // 라쿠텐이 읽을 수 있는 일본어·영문·숫자만 남긴다(한글이 섞이면 다시 글자로 흩어 맞힌다).
+    function shopJapaneseOnly(text){
+      const value=String(text||'').replace(/[「」『』"“”'']/g,' ')
+        .replace(/[^\u3040-\u30ff\u4e00-\u9fff0-9A-Za-z\s・ー%~+&]/g,' ').replace(/\s+/g,' ').trim();
+      if(!value||!/[a-z\u3040-\u30ff\u4e00-\u9fff]/i.test(value))return '';
+      return value.slice(0,60);
+    }
+    // 사전에 없는 한국어 이름을 무료 번역(ko→ja)으로 바꿘다. 실패하면 빈 문자열(안전한 폴백).
+    //   2026-12-04 실측(정적 페이지 브라우저 fetch):
+    //     · clients5·gtx(구글) — `루이비통 넥타이` → `ルイヴィトンネクタイ`, 0.1~0.3초 · 키 없음
+    //     · MyMemory         — `루이비통 넥타이` → `ルイ・ヴィトン ネクタイ`, 약 1.1초
+    //   여행 준비물에서는 MyMemory 의 일본어가 더 자연스럽다(실측: 목베개 首枕 → ネックピロー,
+    //   여행용 캐리어 旅行用キャリア → 旅行用スーツケース, 보조배터리 補助バッテリー → モバイルバッテリー).
+    //   그래서 둘을 **동시에** 보내고 MyMemory 가 2.6초 안에 오면 그것을, 아니면 구글 것을 쓴다(기다리는 시간은 늘지 않는다).
+    async function shopTranslateQuery(text){
+      const query=String(text||'').replace(/\s+/g,' ').trim().slice(0,120);
+      if(!query||!/[\uac00-\ud7a3]/.test(query))return '';
+      const cached=shopTrqGet(query);if(cached)return cached;
+      if(typeof navigator!=='undefined'&&navigator.onLine===false)return '';
+      const q=encodeURIComponent(query),startedAt=Date.now();
+      const budget=()=>6500-(Date.now()-startedAt);
+      const json=url=>fetch(url,{signal:AbortSignal.timeout(Math.max(900,Math.min(5000,budget())))}).then(r=>r.ok?r.json():Promise.reject(new Error('HTTP '+r.status)));
+      // 구글 두 곳 — 둘 중 하나만 답해도 된다.
+      const google=async()=>{
+        const list=await Promise.all([
+          json(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=ko&tl=ja&q=${q}`).catch(()=>null),
+          json(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=ko&tl=ja&dt=t&q=${q}`).catch(()=>null)
+        ]);
+        for(const data of list){const out=shopJapaneseOnly(shopTrqPick(data));if(out)return out}
+        return '';
+      };
+      // MyMemory — 자연스러운 일본어. 한도 초과 경고문은 번역문으로 쓰지 않는다.
+      const mymemory=async()=>{
+        try{
+          const data=await json(`https://api.mymemory.translated.net/get?q=${q}&langpair=ko|ja`);
+          const raw=shopTrqPick(data);
+          if(/MYMEMORY WARNING|QUERY LENGTH LIMIT|INVALID/i.test(raw))return '';
+          return shopJapaneseOnly(raw);
+        }catch(e){return ''}
+      };
+      const withTimeout=(promise,ms)=>Promise.race([promise,new Promise(resolve=>setTimeout(()=>resolve(''),ms))]);
+      const [natural,literal]=await Promise.all([withTimeout(mymemory(),2600),withTimeout(google(),5000)]);
+      const out=natural||literal;
+      if(out){shopTrqPut(query,out);return out}
+      return '';
+    }
     async function shopSearchRun(){
       if(shopSearchBusy)return;
       const typed=String($('#shopSearchInput').value||'').trim(),input=typed||String($('#shopText').value||'').trim();
       if(!input){shopSearchStatus('찾을 제품 이름을 먼저 적어 주세요');return}
-      const engine=shopEngine();
+      const engine=shopEngine(),korean=/[가-힣]/.test(input);
+      shopLastSearchInput=input;
       shopSearchBusy=true;$('#shopSearchGo').disabled=true;$('#shopSearchGo').textContent='찾는 중';
       try{
-        // ① 사전·낱말 대응표로 일본어 검색어를 만든다(무료·오프라인).
-        let queries=engine?engine.rakutenQueries(input):[input];
-        // ② 사전에 없는 한국어 이름만 Gemini 로 한 번 더(키가 있는 기기에서만).
-        if(!queries.length&&/[가-힣]/.test(input)&&shopAiKey()){
-          shopSearchStatus(`“${input}” 의 일본 상품명을 확인하고 있어요…`);
-          const japanese=await shopJapaneseQuery(input);
-          if(japanese){const extra=engine?engine.rakutenQueries(japanese):[];queries=(extra.length?extra:[japanese]).slice(0,3)}
+        // ① 사전·낱말 대응표로 일본어 검색어를 만든다(무료·오프라인). 동전파스·휴족시간은 여기서 끝난다.
+        let queries=engine?engine.rakutenQueries(input):[input],translated='';
+        // ② 사전·낱말 표만으로 온전히 바뀌지 않은 한국어는 번역한다 — 검색을 막지 않는다(v66).
+        //    브랜드·품목 표로 온전히 바뀌면 번역 API·AI 를 부르지 않는다(`루이비통 넥타이` → `ルイヴィトン ネクタイ`).
+        const dict=engine&&engine.koreanQuery?engine.koreanQuery(input):null;
+        const byDictionary=!!(dict&&dict.exact);
+        if(byDictionary&&dict.source==='words'){
+          queries=[dict.query].concat(queries.filter(q=>q!==dict.query));
+          translated=dict.query;
         }
-        // ③ 한글을 그대로 보내면 라쿠텐이 글자로 흩어 맞혀 엉뚱한 상품이 온다 — 보내지 않고 안내한다(v64).
+        if(korean&&!byDictionary){
+          let japanese='';
+          // ㉠ Gemini(이 기기에 키를 넣은 기기만) — 직역이 아닌 일본 정식 상품명으로 묻는다.
+          if(shopAiKey()){
+            shopSearchStatus(`“${input}” 의 일본 상품명을 확인하고 있어요…`);
+            japanese=await shopJapaneseQuery(input);
+          }
+          // ㉡ 무료 번역(키 없음·Gemini 실패·429) — 일본어로 바꾼 뒤 라쿠텐에서 찾는다.
+          if(!japanese){
+            shopSearchStatus(`“${input}” 를 일본어로 바꾸고 있어요…`);
+            japanese=await shopTranslateQuery(input);
+          }
+          if(japanese){
+            translated=japanese;
+            const extra=engine?engine.rakutenQueries(japanese):[];
+            queries=[japanese].concat(extra.filter(q=>q!==japanese),queries.filter(q=>q!==japanese)).slice(0,3);
+          }else{
+            // 번역이 모두 실패하면 ① 오타를 사전 낱말로 바로잡은 검색어 ② 낱말 표로 바뀐 부분 순서로 시도한다.
+            const last=(dict&&(dict.typoQuery||dict.query))||'';
+            if(last)queries=[last].concat(queries.filter(q=>q!==last)).slice(0,3);
+          }
+        }
+        // ③ 끝내 일본어 검색어가 없으면 그때만 안내한다(한글 그대로는 보내지 않는다).
         if(!queries.length){
-          shopSearchStatus(/[가-힣]/.test(input)
-            ?`사전에 없는 이름이에요 — 사진을 찍어 읽히거나, 일본 상품명(예: ロイヒつぼ膏)으로 찾아 주세요`
+          shopSearchStatus(korean
+            ?'이름을 일본어로 바꾸지 못했어요 — 사진을 찍어 읽히거나, 일본 상품명(예: ロイヒつぼ膏)으로 찾아 주세요'
             :'찾을 제품 이름을 확인해 주세요');
           shopUpdateWebLink(input,false);
           return;
@@ -3140,7 +3240,9 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
           return;
         }
         shopRenderResults(list);
-        shopSearchStatus(`라쿠텐 후보 ${list.length}개 — 하나를 누르면 사진·가격·이름이 채워져요`);
+        shopSearchStatus(translated
+          ?`“${translated}”로 찾았어요 — 후보 ${list.length}개, 하나를 누르면 사진·가격·이름이 채워져요`
+          :`라쿠텐 후보 ${list.length}개 — 하나를 누르면 사진·가격·이름이 채워져요`);
       }finally{
         shopSearchBusy=false;$('#shopSearchGo').disabled=false;$('#shopSearchGo').textContent='이미지·가격 찾기';
       }
@@ -4029,7 +4131,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(Date.now()-lastHoursRefresh>=3600000)refreshOpeningHours();if((currentView==='exchange'||currentView==='expenses')&&(!exchangeData?.fetchedAt||Date.now()-exchangeData.fetchedAt>=3600000)){loadExchange();if(currentView==='expenses')renderExpenses()}});
     registerTravelTools();
     // 서비스 워커: 새 버전을 조용히 갈아 끼우되, 화면에 짧게 알리고 필요하면 눈에 보이게 물어본다.
-    //   · 스크립트 주소에 ?v=111 을 붙여, 예전 워커의 캐시(옛 auth-client)가 계속 쓰이지 않게 한다.
+    //   · 스크립트 주소에 ?v=112 을 붙여, 예전 워커의 캐시(옛 auth-client)가 계속 쓰이지 않게 한다.
     //   · 새 워커가 활성화되면(controllerchange) 옛 코드가 남은 화면은 한 번 새로고침한다(코드 섞임 방지).
     //     입력 중이면 새로고침하지 않고 아래 안내 막대의 「새로고침」을 기다린다.
     if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){
@@ -4061,12 +4163,12 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
         setTimeout(check,8000);
       };
-      navigator.serviceWorker.register('./service-worker.js?v=111',{scope:'./'}).then(reg=>{adopt(reg);reg.update().catch(()=>{})}).catch(()=>{});
+      navigator.serviceWorker.register('./service-worker.js?v=112',{scope:'./'}).then(reg=>{adopt(reg);reg.update().catch(()=>{})}).catch(()=>{});
       markUpdated();
     }
     const prepareReorder=()=>loadSortable().then(ok=>{if(ok&&!foodMode&&!sortable)setupLongPressSort()});
     if('requestIdleCallback' in window)requestIdleCallback(prepareReorder,{timeout:1200});else setTimeout(prepareReorder,250);
   </script>
-  <script src="./journey-preview.js?v=111"></script>
+  <script src="./journey-preview.js?v=112"></script>
 </body>
 </html>
