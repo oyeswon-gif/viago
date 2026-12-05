@@ -11,11 +11,9 @@
 @media(max-width:360px){.trip-title h1{font-size:26px}.panel-head{gap:8px}.panel-head h2{font-size:19px}.sync-state{font-size:11px}.place-name{font-size:15px}.route-btn{min-width:0}.trip-head{padding-inline:18px}}
 
 
-/* iOS PWA Native Feel & Anti-Wobble Optimizations */
+/* Cross-platform PWA Native Feel & Anti-Wobble Optimizations */
 html, body {
-  overscroll-behavior: none !important;
-  overscroll-behavior-y: none !important;
-  overscroll-behavior-x: none !important;
+  overscroll-behavior-y: contain;
   -webkit-touch-callout: none !important;
   -webkit-tap-highlight-color: transparent !important;
   -webkit-user-select: none !important;
@@ -25,8 +23,12 @@ input, textarea {
   -webkit-user-select: auto !important;
   user-select: auto !important;
 }
-button, a, .date-tab, .nav-item, .trip-change, .icon-btn, .more-btn {
+button, a, .nav-item, .trip-change, .icon-btn, .more-btn {
   touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+.date-tabs, .date-tab {
+  touch-action: pan-x pan-y !important;
   -webkit-tap-highlight-color: transparent !important;
 }
 .place {

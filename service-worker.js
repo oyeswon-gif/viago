@@ -15,7 +15,7 @@
 // 4) 새 워커는 skipWaiting + clients.claim 으로 바로 활성화된다. 화면(index.html)은
 //    controllerchange 를 받으면 새 코드로 갈아 끼우고, 입력 중이면 안내 막대(새로고침)를 띄운다.
 //    화면이 보내는 { type: 'SKIP_WAITING' } 메시지도 같은 동작을 한다(대기 중인 워커용).
-const VERSION = 'v68';   // 2026-12-05 v68: 갤럭시(Android) 드래그/터치 개선 + 유럽 여행 헤더 배경(!important) 확정
+const VERSION = 'v69';   // 2026-12-05 v69: 갤럭시(Android) 세로 스크롤·탭 가로 스크롤·pageSwipe.cancelled 버그 수정
 const SHELL = `viago-shell-${VERSION}`;
 // 같은 출처(oyeswon-gif.github.io)의 다른 앱(/ring 등) 캐시는 건드리지 않는다.
 const OUR_PREFIX = 'viago-';
