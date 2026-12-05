@@ -25,8 +25,15 @@ input, textarea {
   -webkit-user-select: auto !important;
   user-select: auto !important;
 }
-button, a, .date-tab, .place, .nav-item, .trip-change, .icon-btn, .more-btn {
+button, a, .date-tab, .nav-item, .trip-change, .icon-btn, .more-btn {
   touch-action: manipulation !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+.place {
+  touch-action: pan-y;
+  -webkit-touch-callout: none !important;
+  -webkit-user-select: none !important;
+  user-select: none !important;
   -webkit-tap-highlight-color: transparent !important;
 }
 .shell {
@@ -701,7 +708,7 @@ select{background-image:none}
   border-radius:18px;
 }
 .trip-head.europe-theme{
-  background:#f4f7fb url('./europe-bg.jpg?v=113') right center/cover no-repeat;
+  background:#f4f7fb url('./europe-bg.jpg?v=114') right center/cover no-repeat !important;
 }
 .trip-head:before{
   content:"";display:block!important;position:absolute;inset:0;z-index:0;pointer-events:none;
@@ -720,6 +727,7 @@ select{background-image:none}
 }
 @media(min-width:851px){
   .trip-head{display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:200px;margin:0 0 6px;padding:20px 26px 22px;border-radius:18px;background-position:100% 14%}
+  .trip-head.europe-theme{background-position:100% 38% !important}
   .trip-head .eyebrow-row{margin:0}
 }
 
