@@ -15,7 +15,7 @@
 // 4) 새 워커는 skipWaiting + clients.claim 으로 바로 활성화된다. 화면(index.html)은
 //    controllerchange 를 받으면 새 코드로 갈아 끼우고, 입력 중이면 안내 막대(새로고침)를 띄운다.
 //    화면이 보내는 { type: 'SKIP_WAITING' } 메시지도 같은 동작을 한다(대기 중인 워커용).
-const VERSION = 'v66';   // 2026-12-04 v66: 쇼핑 검색 — 사전에 없는 한국어도 일본어로 바꿔 라쿠텐에서 찾는다(루이비통 넥타이 → ルイヴィトン ネクタイ). 막지 않는다
+const VERSION = 'v67';   // 2026-12-05 v67: 유럽 여행 선택 시 헤더 배경을 유럽 풍경(europe-bg.jpg)으로 전환
 const SHELL = `viago-shell-${VERSION}`;
 // 같은 출처(oyeswon-gif.github.io)의 다른 앱(/ring 등) 캐시는 건드리지 않는다.
 const OUR_PREFIX = 'viago-';
@@ -37,6 +37,7 @@ const SHELL_FILES = [
   './app-icon-512.png',
   './app-icon.svg',
   './viago-travel-cover.webp',
+  './europe-bg.jpg',
   './vendor/leaflet/leaflet.js',
   './vendor/leaflet/leaflet.css'
 ];

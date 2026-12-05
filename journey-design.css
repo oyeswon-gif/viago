@@ -700,6 +700,9 @@ select{background-image:none}
   background:#f4f9ff url('./viago-travel-cover.webp') right center/cover no-repeat;
   border-radius:18px;
 }
+.trip-head.europe-theme{
+  background:#f4f7fb url('./europe-bg.jpg?v=113') right center/cover no-repeat;
+}
 .trip-head:before{
   content:"";display:block!important;position:absolute;inset:0;z-index:0;pointer-events:none;
   background:
