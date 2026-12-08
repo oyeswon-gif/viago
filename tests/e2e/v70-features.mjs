@@ -226,6 +226,25 @@ const openTab = async (page, view) => {
   const wonLine = await page.evaluate(() => [...document.querySelectorAll('.expense-row')].find(row => row.textContent.includes('프라하 카페'))?.textContent || '');
   rec('F7b 지출 줄이 Kč 로 보인다', /Kč/.test(wonLine), wonLine.trim().slice(0, 80));
 
+  // F7c — 소수 통화(EUR)는 센트까지 적힌다
+  await openTab(page, 'exchange');
+  await page.selectOption('#tripCurrencySelect', 'EUR');
+  await page.waitForTimeout(600);
+  await openTab(page, 'expenses');
+  await page.fill('#expenseAmount', '4.50');
+  await page.fill('#expenseTitle', '멜랑주 커피');
+  await page.locator('#expenseAdd').click();
+  await page.waitForTimeout(700);
+  const eurExpense = await page.evaluate(() => {
+    const list = JSON.parse(localStorage.getItem('journey-note-trips'))[0].expenses;
+    const row = [...document.querySelectorAll('.expense-row')].find(node => node.textContent.includes('멜랑주 커피'));
+    return { added: list.find(item => item.title === '멜랑주 커피'), row: row?.querySelector('.expense-row-side b')?.textContent, inputMode: document.querySelector('#expenseAmount').getAttribute('inputmode') };
+  });
+  rec('F7c 유로 지출은 4.50 처럼 소수까지 저장되고 €4.50 로 보인다', eurExpense.added?.amountJpy === 4.5 && eurExpense.added?.currency === 'EUR' && eurExpense.row === '€4.50' && eurExpense.inputMode === 'decimal', JSON.stringify(eurExpense));
+  await openTab(page, 'exchange');
+  await page.selectOption('#tripCurrencySelect', '');
+  await page.waitForTimeout(600);
+
   // F5 — 자동으로 되돌리기
   await openTab(page, 'exchange');
   await page.selectOption('#tripCurrencySelect', '');

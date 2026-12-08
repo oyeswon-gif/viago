@@ -394,8 +394,9 @@ check('R36 여행지별 통화: 여행지 이름으로 자동(나고야→JPY·�
 check('R36 통화: 가계부·쇼핑 환산이 항목 통화를 따라가되, 통화가 없는 v69 이전 엔화 기록은 JPY 로 읽는다(하위 호환)',
   /function expenseItemCurrency\(item\)\{const code=String\(item&&item\.currency\|\|'JPY'\)/.test(html) &&
   /function toTripCurrency\(value,code\)/.test(html) && /amountJpy:amount,currency:money/.test(html) &&
-  /amountJpy:Math\.round\(item\.amountJpy\),currency:expenseItemCurrency\(item\)/.test(html) &&
-  /priceJpy:price,currency:expenseItemCurrency/.test(html) && /function shopItemCurrency/.test(html));
+  /amountJpy:roundMoney\(item\.amountJpy,itemMoney\),currency:itemMoney/.test(html) &&
+  /priceJpy:price,currency:expenseItemCurrency/.test(html) && /function shopItemCurrency/.test(html) &&
+  /function currencyDecimals\(code\)/.test(html) && /function amountFromInput\(text,code\)/.test(html));
 check('R36 영수증 AI: 키가 있을 때만 Gemini Vision 으로 먼저 읽고(3.8-flash → 3.5-flash-lite), 실패하면 tesseract 파서로 폴백한다',
   /async function captureGeminiVision\(file\)\{/.test(html) && /const key=shopAiKey\(\);/.test(html) &&
   /const CAPTURE_AI_SCHEMA/.test(html) && /for\(const model of \[SHOP_GEMINI_STRONG,SHOP_GEMINI_MODEL\]\)/.test(html) &&

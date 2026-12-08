@@ -2112,7 +2112,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     $('#quickRouteBtn').onclick=e=>window.open(e.currentTarget.dataset.url,'_blank','noopener');
     function exchangeAmount(){const value=$('#exchangeAmount').value.replace(/,/g,'').trim();return Number(value)}
     function exchangeValue(amount,from,to){const rates=exchangeData?.rates;if(travelAI())return travelAI().convert(amount,from,to,rates);if(!rates||!rates[from]||!rates[to]||!Number.isFinite(amount))return null;return amount/rates[from]*rates[to]}
-    function formatMoney(value,code){const decimals=currencyMeta[code]?.decimals??2;return new Intl.NumberFormat('ko-KR',{minimumFractionDigits:code==='KRW'?2:0,maximumFractionDigits:decimals}).format(value)}
+    function formatMoney(value,code){const decimals=currencyMeta[code]?.decimals??2;return new Intl.NumberFormat('ko-KR',{minimumFractionDigits:decimals,maximumFractionDigits:decimals}).format(value)}
     function renderQuickAmounts(){const from=$('#exchangeFrom').value,meta=currencyMeta[from];$('#quickAmounts').innerHTML=meta.quick.map(amount=>`<button type="button" class="quick-amount" data-exchange-amount="${amount}">+ ${meta.symbol}${formatMoney(amount,from)}</button>`).join('');$('#quickAmounts').querySelectorAll('button').forEach(button=>button.onclick=()=>{$('#exchangeAmount').value=String((exchangeAmount()||0)+Number(button.dataset.exchangeAmount));renderExchange()})}
     // 환율: GitHub Pages 정적 호스팅에는 서버가 없어 예전 /api/exchange-rate 가 404 였다.
     //       ExchangeRate-API 무료 공개 엔드포인트를 기기에서 직접 받는다(CORS 허용·키 불필요·1일 1회 갱신).
@@ -2272,7 +2272,24 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     // v70: 통화 표기·환산 — 엔화만 있던 계산을 EUR·CZK·HUF·IDR·USD·KRW 로 넓혔다.
     //   값은 exchangeData(Coinbase 실시간 → ExchangeRate-API 백업)로만 환산하고, 못 받았을 때만 표시용 기본값을 쓴다.
     function krwPer(code){const cur=String(code||'JPY').toUpperCase();const rate=exchangeValue(1,cur,'KRW');return Number.isFinite(rate)&&rate>0?rate:(FALLBACK_KRW_PER[cur]||1)}
-    function moneyText(value,code){const cur=String(code||tripCurrency()).toUpperCase();return currencySymbolOf(cur)+expenseNumber(value)}
+    // 소수 단위 통화 — 유로·달러는 센트(4.50)까지 적을 수 있어야 한다. 엔·코루나·포린트·루피아는 정수.
+    function currencyDecimals(code){const cur=String(code||'JPY').toUpperCase();return cur==='EUR'||cur==='USD'?2:0}
+    function roundMoney(value,code){const factor=Math.pow(10,currencyDecimals(code));return Math.round((Number(value)||0)*factor)/factor}
+    function moneyText(value,code){const cur=String(code||tripCurrency()).toUpperCase();return currencySymbolOf(cur)+(currencyDecimals(cur)?formatMoney(value,cur):expenseNumber(value))}
+    // 입력칸 → 금액. 소수 통화만 점을 허용하고, 나머지는 숫자만 남긴다.
+    function amountFromInput(text,code){
+      const raw=String(text==null?'':text);
+      if(!currencyDecimals(code))return Math.round(Number(raw.replace(/[^0-9]/g,''))||0);
+      const cleaned=raw.replace(/[^0-9.]/g,'').replace(/^(\.\d)/,'0$1').replace(/(\.\d*)\./,'$1');
+      const value=Number(cleaned);
+      return Number.isFinite(value)?roundMoney(Math.max(0,value),code):0;
+    }
+    // 금액 입력칸에 넣을 문자열 — 소수 통화는 점을 그대로 두고, 정수 통화는 천 단위 쉼표.
+    function inputMoneyText(value,code){
+      const cur=String(code||'JPY').toUpperCase();
+      if(!currencyDecimals(cur))return expenseNumber(value);
+      return String(roundMoney(value,cur)).replace(/(\.\d{2})0$/, '$1');
+    }
     const expenseWon=(value,code)=>'₩'+expenseNumber((Number(value)||0)*krwPer(code||tripCurrency()));
     const expenseKrw=(value,code)=>'≈ '+expenseWon(value,code);
     const expenseMoney=(value,code)=>moneyText(value,code);
@@ -2290,7 +2307,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       const list=Array.isArray(activeTrip?.expenses)?activeTrip.expenses:[];
       const byCategory=new Map();let total=0,count=0;
       for(const item of list){
-        const amount=Math.round(toTripCurrency(item&&item.amountJpy,expenseItemCurrency(item))||0);
+        const amount=roundMoney(toTripCurrency(item&&item.amountJpy,expenseItemCurrency(item)),tripCurrency());
         if(!(amount>0))continue;
         const category=EXPENSE_CATS.includes(item.category)?item.category:'기타';
         total+=amount;count+=1;byCategory.set(category,(byCategory.get(category)||0)+amount);
@@ -2338,7 +2355,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       const days=expenseDays(),daily={};
       EXPENSE_CATS.forEach(category=>{daily[category]=days.map(()=>0)});
       for(const item of expenseTally().list){
-        const amount=Math.round(toTripCurrency(item&&item.amountJpy,expenseItemCurrency(item))||0);
+        const amount=roundMoney(toTripCurrency(item&&item.amountJpy,expenseItemCurrency(item)),tripCurrency());
         if(!(amount>0))continue;
         const category=EXPENSE_CATS.includes(item.category)?item.category:null;
         if(!category)continue;
@@ -2476,17 +2493,20 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       const symbolBox=document.querySelector('.expense-amount-symbol');
       if(symbolBox)symbolBox.textContent=currencySymbolOf(money);
       const amountField=$('#expenseAmount');
-      if(amountField)amountField.setAttribute('aria-label',`${(currencyMeta[money]&&currencyMeta[money].name)||money} 금액`);
+      if(amountField){
+        amountField.setAttribute('aria-label',`${(currencyMeta[money]&&currencyMeta[money].name)||money} 금액`);
+        amountField.setAttribute('inputmode',currencyDecimals(money)?'decimal':'numeric');
+      }
       updateExpensePreview();
     }
     function updateExpensePreview(){
       const field=$('#expenseAmount'),label=$('#expenseAmountWon');if(!field||!label)return;
-      const money=tripCurrency(),amount=Number(String(field.value||'').replace(/[^0-9]/g,''))||0;
+      const money=tripCurrency(),amount=amountFromInput(field.value,money);
       label.textContent=amount?expenseKrw(amount,money):'≈ ₩0';
     }
     function addExpense(){
       const amountField=$('#expenseAmount'),titleField=$('#expenseTitle');if(!amountField||!titleField)return;
-      const money=tripCurrency(),amount=Math.round(Number(String(amountField.value||'').replace(/[^0-9]/g,''))||0);
+      const money=tripCurrency(),amount=amountFromInput(amountField.value,money);
       if(!(amount>0)){toast((currencyMeta[money]?.name||money)+' 금액을 숫자로 입력해 주세요');amountField.focus();return}
       const category=EXPENSE_CATS.includes(expenseDraft.category)?expenseDraft.category:'식비',title=String(titleField.value||'').trim()||category+' 지출';
       if(!Array.isArray(activeTrip.expenses))activeTrip.expenses=[];
@@ -2794,7 +2814,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
                   ${item.receipt?'<span class="capture-chip muted">영수증</span>':''}${item.draft?'<span class="capture-chip muted">확인 필요</span>':''}
                 </div>
               </div>
-              <div class="capture-amount"><span aria-hidden="true">${esc(currencySymbolOf(itemMoney))}</span><input class="capture-amount-input" data-amount="${esc(item.id)}" type="text" inputmode="numeric" value="${expenseNumber(item.amountJpy)}" size="${Math.max(3,String(expenseNumber(item.amountJpy)).length)}" aria-label="${esc((currencyMeta[itemMoney]&&currencyMeta[itemMoney].name)||itemMoney)} 금액 수정" /></div>
+              <div class="capture-amount"><span aria-hidden="true">${esc(currencySymbolOf(itemMoney))}</span><input class="capture-amount-input" data-amount="${esc(item.id)}" type="text" inputmode="${currencyDecimals(itemMoney)?'decimal':'numeric'}" value="${esc(inputMoneyText(item.amountJpy,itemMoney))}" size="${Math.max(3,inputMoneyText(item.amountJpy,itemMoney).length)}" aria-label="${esc((currencyMeta[itemMoney]&&currencyMeta[itemMoney].name)||itemMoney)} 금액 수정" /></div>
             </div>`;
           }).join('');
         }
@@ -3029,7 +3049,8 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       if(!Array.isArray(activeTrip.expenses))activeTrip.expenses=[];
       selected.forEach(item=>{
         const category=EXPENSE_CATS.includes(item.category)?item.category:'식비';
-        activeTrip.expenses.push({id:'expense-'+crypto.randomUUID(),title:String(item.title||'').trim()||category+' 지출',amountJpy:Math.round(item.amountJpy),currency:expenseItemCurrency(item),category,createdAt:captureCreatedAt(item)});
+        const itemMoney=expenseItemCurrency(item);
+        activeTrip.expenses.push({id:'expense-'+crypto.randomUUID(),title:String(item.title||'').trim()||category+' 지출',amountJpy:roundMoney(item.amountJpy,itemMoney),currency:itemMoney,category,createdAt:captureCreatedAt(item)});
       });
       if(balance)activeTrip.cardBalanceJpy=balance;
       if(Number(captureState.topupJpy)>0)activeTrip.expenseTopupJpy=Math.round(captureState.topupJpy);
@@ -3090,15 +3111,15 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
         const amount=event.target.closest('[data-amount]');if(!amount)return;
         const target=captureState.items.find(entry=>entry.id===amount.dataset.amount);
         if(!target)return;
-        const value=Number(String(amount.value).replace(/[^0-9]/g,''));
-        target.amountJpy=Number.isFinite(value)?value:0;
+        target.amountJpy=amountFromInput(amount.value,expenseItemCurrency(target));
         updateCaptureSum();
       });
       $('#captureRows')?.addEventListener('focusout',event=>{
         const amount=event.target.closest('[data-amount]');if(!amount)return;
         const target=captureState.items.find(entry=>entry.id===amount.dataset.amount);
         if(!target)return;
-        amount.value=expenseNumber(target.amountJpy);
+        const itemMoney=expenseItemCurrency(target);
+        amount.value=inputMoneyText(target.amountJpy,itemMoney);
         amount.size=Math.max(3,String(amount.value).length);
         updateCaptureSum();
       });
@@ -3791,10 +3812,10 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     function shopRange(){const a=shopDateText(activeTrip?.start),b=shopDateText(activeTrip?.end);if(a&&b)return a+' — '+b;const list=(days||[]).map(d=>String((d&&d.date)||'')).filter(Boolean);return list.length?list[0]+' — '+list[list.length-1]:''}
     // 쇼핑 금액도 여행 통화를 따른다 — 나고야(JPY)는 기존처럼 ¥, 유럽은 € ·Kč ·Ft. 항목에 currency 가 없으면 예전 엔화 기록이다.
     function shopItemCurrency(item){const code=String(item&&item.currency||'JPY').toUpperCase();return currencyMeta[code]?code:'JPY'}
-    function shopTally(){const list=shopItems();let total=0,done=0;list.forEach(item=>{const price=Math.round(toTripCurrency(item&&item.priceJpy,shopItemCurrency(item))||0);if(price>0)total+=price;if(item&&item.done)done+=1});return{total,done,count:list.length}}
+    function shopTally(){const list=shopItems();let total=0,done=0;list.forEach(item=>{const price=roundMoney(toTripCurrency(item&&item.priceJpy,shopItemCurrency(item)),tripCurrency());if(price>0)total+=price;if(item&&item.done)done+=1});return{total,done,count:list.length}}
     function shopChip(label,active,attrs){return `<button type="button" class="shop-chip${active?' active':''}" aria-pressed="${active?'true':'false'}" ${attrs}>${esc(label)}</button>`}
     function shopCardMarkup(item){
-      const done=!!item.done,cat=shopKind(item),price=Math.round(Number(item.priceJpy)||0),itemMoney=shopItemCurrency(item);
+      const done=!!item.done,cat=shopKind(item),itemMoney=shopItemCurrency(item),price=roundMoney(Number(item.priceJpy)||0,itemMoney);
       const meta=[item.store,item.owner].filter(Boolean).join(' · ')||cat;
       const thumb=item.image?`<img src="${esc(item.image)}" alt="" loading="lazy" decoding="async" />`:`<span class="shop-thumb-ph">${esc(cat)}</span>`;
       return `<div class="shop-card${done?' done':''}" role="listitem" data-shop="${esc(item.id)}" tabindex="0" aria-label="${esc(item.name)}${price>0?' '+expenseMoney(price,itemMoney):''}">
@@ -3842,10 +3863,12 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
     }
     function shopSetStatus(text){const el=$('#shopAiStatus');if(el)el.textContent=text}
     function shopUpdatePriceWon(){
-      const value=Math.round(Number(String($('#shopPrice').value).replace(/[^0-9]/g,''))||0);
+      const value=amountFromInput($('#shopPrice').value,shopSheetCurrency);
       $('#shopPriceWon').textContent=expenseKrw(value,shopSheetCurrency);
       const label=$('#shopPriceLabel');
       if(label)label.textContent=`예상 가격(${currencySymbolOf(shopSheetCurrency)} ${shopSheetCurrency})`;
+      const field=$('#shopPrice');
+      if(field)field.setAttribute('inputmode',currencyDecimals(shopSheetCurrency)?'decimal':'numeric');
     }
     function renderShopSheetChips(){
       $('#shopCatChips').innerHTML=shopCats().map(cat=>shopChip(cat,cat===shopSheetCat,`data-shop-pick-cat="${cat}"`)).join('');
@@ -4371,7 +4394,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       const list=shopItems();
       let image=String(seed.image||''),dropped=false;
       if(image&&shopImageChars()+image.length>SHOP_PHOTO_BUDGET){image='';dropped=true}
-      const price=Math.max(0,Math.round(Number(seed.priceJpy)||0));
+      const price=Math.max(0,roundMoney(Number(seed.priceJpy)||0,seed.currency||shopSheetCurrency));
       const item={id:'shop-'+crypto.randomUUID(),name:String(seed.name||'').trim().slice(0,80)||'새 쇼핑 아이템',priceJpy:price,currency:expenseItemCurrency({currency:seed.currency||shopSheetCurrency}),store:String(seed.store||'').trim().slice(0,40),category:shopCats().includes(seed.category)?seed.category:'기타',owner:shopOwners().includes(seed.owner)?seed.owner:shopDefaultOwner(),note:String(seed.note||'').trim().slice(0,80),image,done:!!seed.done,boughtAt:seed.done?new Date().toISOString():null,settleExpense:!!seed.settleExpense,expenseId:null,engine:String(seed.engine||''),createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
       list.push(item);save();
       if(dropped)toast('사진은 용량 때문에 빼고 담았어요');
@@ -4381,10 +4404,10 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       const item=shopItems().find(entry=>String(entry.id)===String(id));
       if(!item)return;
       item.done=!item.done;item.boughtAt=item.done?new Date().toISOString():null;item.updatedAt=new Date().toISOString();
-      const price=Math.round(Number(item.priceJpy)||0);
+      const price=roundMoney(toTripCurrency(item&&item.priceJpy,shopItemCurrency(item)),tripCurrency());
       if(item.done&&item.settleExpense&&price>0&&!item.expenseId){
         if(!Array.isArray(activeTrip.expenses))activeTrip.expenses=[];
-        const expense={id:'expense-shop-'+item.id,title:item.name,amountJpy:price,currency:shopItemCurrency(item),category:'쇼핑',createdAt:new Date().toISOString(),shopItemId:item.id};
+        const expense={id:'expense-shop-'+item.id,title:item.name,amountJpy:roundMoney(item.priceJpy,shopItemCurrency(item)),currency:shopItemCurrency(item),category:'쇼핑',createdAt:new Date().toISOString(),shopItemId:item.id};
         activeTrip.expenses.push(expense);item.expenseId=expense.id;
         toast('구매 완료 · 정산에도 기록했어요');
       }else{
@@ -4394,7 +4417,7 @@ document.getElementById('markerSheet')?.addEventListener('click',event=>{if(even
       if(shopEditingId&&String(shopEditingId)===String(id)){$('#shopDoneToggle').textContent=item.done?'구매 취소로 되돌리기':'구매 완료로 표시';$('#shopDoneToggle').classList.toggle('on',item.done)}
     }
     function shopSaveSheet(){
-      const values={name:$('#shopName').value.trim(),priceJpy:Math.max(0,Math.round(Number(String($('#shopPrice').value).replace(/[^0-9]/g,''))||0)),currency:shopSheetCurrency,store:$('#shopStore').value.trim(),category:shopSheetCat,owner:shopSheetOwner,note:$('#shopNote').value.trim(),image:shopSheetImage,settleExpense:$('#shopSettle').checked};
+      const values={name:$('#shopName').value.trim(),priceJpy:amountFromInput($('#shopPrice').value,shopSheetCurrency),currency:shopSheetCurrency,store:$('#shopStore').value.trim(),category:shopSheetCat,owner:shopSheetOwner,note:$('#shopNote').value.trim(),image:shopSheetImage,settleExpense:$('#shopSettle').checked};
       if(shopEditingId){
         const item=shopItems().find(entry=>String(entry.id)===String(shopEditingId));
         if(!item){$('#shopSheet').close();return}
