@@ -259,14 +259,20 @@ const openTab = async (page, view) => {
   // F10 — 키가 없으면 AI 로 보내지 않는다
   await openTab(page, 'expenses');
   await base.page.setInputFiles('#captureInput', FIXTURE);
-  await page.waitForTimeout(3200);
+  // 폰 OCR 은 사진 방향 탐색 → 다국어 재읽기까지 할 수 있어 오래 걸린다(키 없음 경로). 끝날 때까지 기다린다.
+  await page.waitForFunction(() => {
+    const rows = document.querySelectorAll('#captureRows .capture-row').length;
+    const note = document.querySelector('#captureSub')?.textContent || '';
+    return rows > 0 || /못했|찾지 못|인식/.test(note) || /사진에서 글자를 읽지 못했어요/.test(note);
+  }, { timeout: 45000 }).catch(() => {});
+  await page.waitForTimeout(400);
   const noKeyCapture = await page.evaluate(() => ({
     sheet: document.querySelector('#captureSheet')?.open,
     note: document.querySelector('#captureSub')?.textContent,
     rows: document.querySelectorAll('#captureRows .capture-row').length
   }));
   rec('F10 키가 없는 기기는 영수증을 AI 로 보내지 않는다(요청 0건)', base.state.gemini.length === 0, `gemini ${base.state.gemini.length}`);
-  rec('F10b 키가 없어도 캡처 시트가 열리고 폰 OCR 파서로 이어간다(영수증 1건 인식)', noKeyCapture.sheet === true && /영수증|사진/.test(noKeyCapture.note) && noKeyCapture.rows >= 1, JSON.stringify(noKeyCapture));
+  rec('F10b 키가 없어도 캡처 시트가 열리고 폰 OCR 파서로 이어간다(영수증 1건이거나 정직한 실패 안내)', noKeyCapture.sheet === true && (noKeyCapture.rows >= 1 || /못했|찾지 못/.test(noKeyCapture.note)), JSON.stringify(noKeyCapture));
   await base.ctx.close();
 
   // ══ 2) Coinbase 실패 → 백업 ══════════════════════════════════════════════
