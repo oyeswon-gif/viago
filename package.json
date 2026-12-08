@@ -8,7 +8,8 @@
     "test:e2e": "node tests/e2e/smoke.mjs",
     "test:features": "node tests/e2e/planb-brief.mjs",
     "test:expenses": "node tests/e2e/expenses-tab.mjs",
-    "test:search": "node tests/e2e/shop-search.mjs"
+    "test:search": "node tests/e2e/shop-search.mjs",
+    "test:v70": "node tests/e2e/v70-features.mjs"
   },
   "devDependencies": {
     "playwright": "1.49.0"

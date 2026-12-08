@@ -29,6 +29,8 @@
 | 쇼핑 기본 무료 검색 | `tools/ci/regression.test.mjs` R33 · `tests/e2e/shop-search.mjs` T2 | 키가 없어 검색을 못 하거나, 프록시에 검색어 말고 다른 것이 나가거나, 실패를 숨기고 빈 결과를 채우는 문제 (M33) |
 | 쇼핑 검색어(한국어 별명) | `tools/ci/regression.test.mjs` R34 · `tools/ci/shop-search.test.mjs` R1g | 한국어 별명이 일본 상품명으로 안 바뀌고 **한글 그대로 라쿠텐에 가서 엉뚱한 상품**이 오는 문제 (M34) |
 | 쇼핑 검색어(미등록 한국어 번역) | `tools/ci/regression.test.mjs` R35 · `tools/ci/shop-search.test.mjs` R1h · `tests/e2e/shop-search.mjs` T12~T13b | 사전에 없는 한국어(명품·여행 준비물)를 **번역하지 않고 막아 버리거나**, 반대로 오타 교정이 엉뚱한 낱말로 바꾸는 문제 (M35) |
+| 여행 도우미 단위 | `tools/ci/travel-ai.test.mjs` A1~A6c | 여행지→통화 판단, Coinbase·ExchangeRate-API 응답 파싱, CZK/HUF 환산, Gemini 응답 정리(영수증·메뉴·제품·플랜 B)가 깨지는 문제 (M36) |
+| v70 기능 | `tools/ci/regression.test.mjs` R36 · `tests/e2e/v70-features.mjs` F1~F15c | 환율 제공사 1순위가 바뀌거나, 통화 선택이 하위 호환을 깨거나, AI 기능이 키 없이 나가거나, 플랜 B 가 일정에 안 담기는 문제 (M36) |
 ---
 
 ## M1. `<label>` 안에 자동완성 input — 선택 직후 포커스·입력값이 되돌아감
@@ -316,10 +318,23 @@
 
 ---
 
+## M36. 환율이 옛 제공사로 돌아가거나, 통화 선택이 엔화 기록을 깨거나, AI 기능이 키 없이 나감 (v70, 2026-12-08)
+
+- **증상(막아야 하는 것)**: ① 환율 탭이 다시 ExchangeRate-API(1일 1회)만 쓰거나, 유럽 여행에서 CZK·HUF 가 목록에 없어 계산을 못 한다. ② 여행 통화를 바꾼 뒤 기존 나고야 엔화 지출·쇼핑 가격이 다른 통화로 잘못 읽혀 합계가 틀린다. ③ Gemini 키가 없는 기기에서 영수증·메뉴판 사진이 AI 로 나가거나, 반대로 키가 있어도 콘솔 오류로 아무것도 채우지 못한다. ④ 플랜 B 추천이 일정에 담기지 않고 카드만 남는다.
+- **규칙(환율)**: ① 1순위는 **Coinbase** `https://api.coinbase.com/v2/exchange-rates?currency=KRW`(키·서버 불필요, CORS `*`, 비용 0원)이고, 실패·불량 응답이면 **ExchangeRate-API** `https://open.er-api.com/v6/latest/KRW` 로 자동 백업한다. ② 두 제공사 모두 `base=KRW` 의 `1원 = x` 표라 환산식(`amount/rates[from]*rates[to]`)을 그대로 쓴다. ③ 캐시는 5분(`EXCHANGE_TTL=5*60*1000`) — 코인베이스는 분 단위로 움직인다. ④ Coinbase 는 기준 시각을 주지 않으므로 **제공사 시각이 없으면 받은 시각으로만 신선도를 판단**한다(없다고 '갱신 필요'로 만들지 않는다). ⑤ 7개 통화(JPY·KRW·IDR·USD·EUR·CZK·HUF) 중 하나라도 빠지거나 0·음수·문자면 그 응답은 버리고 백업으로 간다.
+- **규칙(통화)**: ① `currencyMeta` 에 `CZK(Kč)`·`HUF(Ft)` 를 더하고 두 선택 칸(보내는/받는 통화)에 넣는다. ② 여행 통화는 **여행지 이름으로 자동**(나고야·도쿄·오사카…→JPY, 발리→IDR, 프라하·체코→CZK, 부다페스트·헝가리→HUF, 유럽·파리·로마…→EUR, 미국→USD, 서울→KRW, 모르면 JPY)이고, 사용자가 고른 값만 `trips[].currency` 에 남긴다(자동이면 필드를 지운다). ③ 계산식은 **`viago-travel-ai.js` 의 `convert` 한 곳**만 쓴다. ④ 지출·쇼핑 저장은 기존 자리(`amountJpy`·`priceJpy`)를 그대로 두고 `currency` 를 함께 남긴다 — **`currency` 가 없는 v69 이전 기록은 JPY 로 읽는다**(나고야 데이터 100% 하위 호환). ⑤ 합계·그래프·확인 시트 합계는 항목 통화를 여행 통화로 환산해 보여 준다(환율을 못 받았을 때만 표시용 기본값 `FALLBACK_KRW_PER`).
+- **규칙(영수증 AI)**: ① 기기에 Gemini 키(`journey-note-shop-ai-key`)가 있을 때만, 캡처를 고를 때만 사진을 보낸다. ② `gemini-3.8-flash` → `gemini-3.5-flash-lite` 순서. ③ 응답은 `store·date·time·total·currency·category·confidence` 만 받아 **결제 1건**으로 채운다(거스름·잔액·수수료는 합계가 아니다). ④ 키 없음·오프라인·할당량 초과·키 오류면 **tesseract.js 파서로 그대로 내려간다**(기능이 죽지 않는다). ⑤ 저장할 때 항목에 `currency` 를 함께 남긴다.
+- **규칙(메뉴·제품 번역)**: ① 오늘 탭 `현지 도구` → `메뉴판 · 제품 번역` 시트. ② 메뉴는 `nameOriginal + nameKo + price + note + recommended`, 제품은 `purpose·usage·cautions·ingredients` 로 받아 **읽힌 것만** 보여 준다. ③ 키가 없으면 사진을 보내지 않고 `AI 키 넣기`(쇼핑 AI 설정)로 안내한다. ④ 의학적 효능을 지어내지 않고, 제품 화면에는 '약사·의사 확인' 안내를 남긴다.
+- **규칙(플랜 B)**: ① 오늘 탭 `AI 플랜 B 추천` 시트 — 상황 칩(비 오는 날·식사 전 1시간·근처 카페·실내) + 한 줄 입력. ② 문맥은 **오늘 일정 장소(시간·이름)·자유시간 후보지·날씨**를 저장된 값으로만 만든다. ③ `gemini-3.8-flash` + `google_search` 그라운딩으로 영업 여부를 확인하고, 막히면 검색 없이 한 번 더 시도한 뒤 그 사실을 상태줄에 적는다. ④ 결과는 3곳, 각각 `오늘 일정에`(오늘 일차 `places` 에 추가)·`후보에`(`candidates` 에 추가)로 바로 담는다. ⑤ 좌표를 지어내지 않는다(이름·메모만 저장).
+- **한계**: 유료 등급이 아닌 Gemini 키는 검색 그라운딩이 429/400 으로 막힐 수 있다 — 그때는 검색 없이 추천하고 화면이 그 사실을 말한다. 사용량은 재원 님 키의 무료 한도를 쓴다(코드·저장소에 키 없음).
+- **자동**: CI R36 + `tools/ci/travel-ai.test.mjs` A1~A6c + `node tests/e2e/v70-features.mjs` F1~F15c(Coinbase 1순위·백업·CZK/HUF 환산·여행 통화 저장/자동 복귀·옛 엔화 하위 호환·영수증 AI/키 없음 폴백·메뉴·제품·플랜 B 담기·390×844 넘침·44px).
+
+---
+
 ## 배포 절차 8단계 (모두 확인해야 "완료")
 
-1. `node tools/ci/run.mjs` 통과 (문법·껍데기·비밀키·불변식).
-2. 로컬 브라우저 검사: 390×844 · 1280×900에서 일정·이동 pill·인라인 미리보기·지도 카메라 유지 + `node tests/e2e/planb-brief.mjs`(플랜 B·전날 브리핑) + `node tests/e2e/planb-route.mjs`(플랜 B 경로) + `node tests/e2e/expenses-tab.mjs`(가계부 v2·캡처 OCR) + `node tests/e2e/map-default.mjs`(하루 지도 기본값) + `node tests/e2e/shop-tab.mjs`(쇼핑 리스트·AI 등록) + `node tests/e2e/shop-search.mjs`(제품명 검색→이미지·가격).
+1. `node tools/ci/run.mjs` 통과 (문법·껍데기·비밀키·불변식·쇼핑 파서·여행 도우미).
+2. 로컬 브라우저 검사: 390×844 · 1280×900에서 일정·이동 pill·인라인 미리보기·지도 카메라 유지 + `node tests/e2e/planb-brief.mjs`(플랜 B·전날 브리핑) + `node tests/e2e/planb-route.mjs`(플랜 B 경로) + `node tests/e2e/expenses-tab.mjs`(가계부 v2·캡처 OCR) + `node tests/e2e/map-default.mjs`(하루 지도 기본값) + `node tests/e2e/shop-tab.mjs`(쇼핑 리스트·AI 등록) + `node tests/e2e/shop-search.mjs`(제품명 검색→이미지·가격) + `node tests/e2e/v70-features.mjs`(환율·통화·영수증 AI·번역·플랜 B).
 3. 오프라인 검사: 온라인 1회 → `setOffline(true)` 재실행에서 일정·예약 메모가 그대로, 안내 문구 표시.
 4. SW `VERSION`과 `index.html`의 `?v=`를 함께 올리고 `node tools/ci/stamp.mjs --bump`로 지문 갱신. 시작 화면 그림을 다시 그렸으면 `node tools/gen-splash.mjs` 를 먼저 돌린다(그림 지문까지 다시 기록된다).
 5. `git push origin main`.

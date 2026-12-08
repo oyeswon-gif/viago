@@ -78,7 +78,7 @@ check('R11 중복 함수 정의 없음', dupFn.length === 0, dupFn.slice(0, 6).j
 // R12 — iOS PWA 기본기 (M9)
 check('R12 safe-area 하단 여백', /env\(safe-area-inset-bottom\)/.test(css));
 check('R12 동적 뷰포트(dvh)', /dvh/.test(css) && /dvh/.test(html));
-check('R12 가로 넘침 차단', /overflow-x:\s*hidden/.test(html) || /overflow-x:\s*hidden/.test(css));
+check('R12 가로 넘침 차단', /overflow-x:\s*(hidden|clip)/.test(html) || /overflow-x:\s*(hidden|clip)/.test(css));
 check('R12 한 줄 말줄임 3종', /text-overflow:\s*ellipsis/.test(css) && /min-width:\s*0/.test(css));
 
 // R13 — 플랜 B 는 선택 필드: 편집 입력·카드 배지가 있고, 부팅이 기본값을 심지 않는다 (M17)
@@ -193,7 +193,7 @@ check('R26 쇼핑: 시안 B 구성 — 세리프 제목·2열 그리드·필터�
   /<h2 class="shop-title">쇼핑 리스트<\/h2>/.test(shopPanelHtml) && /id="shopTotalJpy"/.test(shopPanelHtml) && /id="shopCount"/.test(shopPanelHtml) && /id="shopFilters"/.test(shopPanelHtml) && /id="shopGrid"/.test(shopPanelHtml) &&
   /\.shop-grid\{[^}]*grid-template-columns:1fr 1fr/.test(css) && /\.shop-title\{[^}]*serif/.test(css));
 check('R26 쇼핑: 구매 완료 체크 배지·흐림 처리·원화는 환율 탭 값으로만',
-  /class="shop-check/.test(html) && /\.shop-card\.done \.shop-thumb img\{[^}]*grayscale/.test(css) && /expenseKrw\(price\)/.test(html) && /function yenKrwRate\(\)/.test(html));
+  /class="shop-check/.test(html) && /\.shop-card\.done \.shop-thumb img\{[^}]*grayscale/.test(css) && /expenseKrw\(price[,)]/.test(html) && /function yenKrwRate\(\)/.test(html));
 check('R26 쇼핑: 하단 플로팅 AI 등록 바(사진으로 등록 / AI 정리)가 body 직속 fixed 다',
   /id="shopAiBar"/.test(html) && /body\.shop-view-active \.shop-ai-bar\{display:flex\}/.test(css) && /\.shop-ai-bar\{position:fixed/.test(css) && /사진으로 등록/.test(html) && /AI 정리/.test(html) &&
   !/shop-ai-bar[\s\S]{0,80}<\/article>/.test(shopPanelHtml));
@@ -370,6 +370,51 @@ check('R35 미등록 한국어: 사전 낱말 → Gemini → 무료 번역 순�
   /const dict=engine&&engine\.koreanQuery\?engine\.koreanQuery\(input\):null/.test(html) &&
   /const byDictionary=!!\(dict&&dict\.exact\)/.test(html) && /if\(korean&&!byDictionary\)\{/.test(html) &&
   /japanese=await shopJapaneseQuery\(input\)/.test(html) && /japanese=await shopTranslateQuery\(input\)/.test(html));
+
+// R36 — v70: Coinbase 실시간 환율·여행지별 통화(CZK/HUF)·영수증 AI·메뉴/제품 번역·AI 플랜 B (2026-12-08)
+const travelAi = exists('viago-travel-ai.js') ? read('viago-travel-ai.js') : '';
+check('R36 환율: Coinbase 실시간이 1순위이고, 실패하면 ExchangeRate-API 로 넘어간다(둘 다 키 불필요)',
+  /EXCHANGE_COINBASE='https:\/\/api\.coinbase\.com\/v2\/exchange-rates\?currency=KRW'/.test(html) &&
+  /engine\.parseCoinbase\(await fetchExchangeJson\(EXCHANGE_COINBASE/.test(html) &&
+  /engine\.parseErApi\(await fetchExchangeJson\(EXCHANGE_ENDPOINT/.test(html) &&
+  /function parseCoinbase/.test(travelAi) && /function parseErApi/.test(travelAi) &&
+  !/apiKey|apikey/i.test(travelAi));
+check('R36 환율: 캐시 주기는 60초~5분 이내이고, 제공사 이름을 화면에 그대로 적는다',
+  /const EXCHANGE_TTL=5\*60\*1000/.test(html) && /EXCHANGE_TTL/.test(html) &&
+  /\$\('#exchangeState'\)\.textContent=provider\+' 실시간 환율'/.test(html) && /provider:\s*'Coinbase'/.test(travelAi));
+check('R36 통화: currencyMeta 에 CZK(Kč)·HUF(Ft) 를 더해 7개 통화를 쓰고, 두 선택 칸에 모두 있다',
+  /CZK:\{symbol:'Kč',name:'체코 코루나'/.test(html) && /HUF:\{symbol:'Ft',name:'헝가리 포린트'/.test(html) &&
+  (html.match(/<option value="CZK">/g) || []).length === 2 && (html.match(/<option value="HUF">/g) || []).length === 2 &&
+  /TRIP_CURRENCIES = \['JPY', 'EUR', 'CZK', 'HUF', 'IDR', 'USD', 'KRW'\]/.test(travelAi));
+check('R36 여행지별 통화: 여행지 이름으로 자동(나고야→JPY·발리→IDR·프라하→CZK·유럽→EUR) + 여행 문서에 수동 선택을 남긴다',
+  /function currencyForDestination/.test(travelAi) && /currencyForDestination\(trip && trip\.destination\)/.test(travelAi) &&
+  /function tripCurrency\(\)\{const engine=travelAI\(\);return engine\?engine\.currencyForTrip\(activeTrip\)/.test(html) &&
+  /id="tripCurrencySelect"/.test(html) && /function setTripCurrency\(code\)\{/.test(html) && /activeTrip\.currency=next;/.test(html) &&
+  /delete activeTrip\.currency/.test(html));
+check('R36 통화: 가계부·쇼핑 환산이 항목 통화를 따라가되, 통화가 없는 v69 이전 엔화 기록은 JPY 로 읽는다(하위 호환)',
+  /function expenseItemCurrency\(item\)\{const code=String\(item&&item\.currency\|\|'JPY'\)/.test(html) &&
+  /function toTripCurrency\(value,code\)/.test(html) && /amountJpy:amount,currency:money/.test(html) &&
+  /amountJpy:Math\.round\(item\.amountJpy\),currency:expenseItemCurrency\(item\)/.test(html) &&
+  /priceJpy:price,currency:expenseItemCurrency/.test(html) && /function shopItemCurrency/.test(html));
+check('R36 영수증 AI: 키가 있을 때만 Gemini Vision 으로 먼저 읽고(3.8-flash → 3.5-flash-lite), 실패하면 tesseract 파서로 폴백한다',
+  /async function captureGeminiVision\(file\)\{/.test(html) && /const key=shopAiKey\(\);/.test(html) &&
+  /const CAPTURE_AI_SCHEMA/.test(html) && /for\(const model of \[SHOP_GEMINI_STRONG,SHOP_GEMINI_MODEL\]\)/.test(html) &&
+  /if\(viaAi\)\{texts\[index\]=viaAi\.text;records\[index\]=viaAi\.record;continue\}/.test(html) &&
+  /const source=await captureImageSource\(captureState\.files\[index\]\);/.test(html) &&
+  /function receiptFrom/.test(travelAi) && /currency:expenseItemCurrency\(\{currency:item\.currency\|\|tripCurrency\(\)\}\)/.test(html));
+check('R36 번역: 메뉴판·제품 시트가 오늘 탭에서 열리고, 키가 없으면 아무것도 보내지 않고 안내한다',
+  /id="lensSheet"/.test(html) && /id="todayLensBtn"/.test(html) && /id="todayPlanbAiBtn"/.test(html) &&
+  /function openLens\(mode\)\{/.test(html) && /const LENS_SCHEMAS=\{/.test(html) &&
+  /const key=shopAiKey\(\);\n      if\(!key\)\{toast\('먼저 AI 키를 넣어 주세요'\);suggestAiKey\(\);return\}/.test(html) &&
+  /function menuFrom/.test(travelAi) && /function productFrom/.test(travelAi) &&
+  /id="lensRun"[^>]*/.test(html) && /사진은 버튼을 누를 때만 전송/.test(html));
+check('R36 플랜 B: 일정·후보지·날씨를 문맥으로 넣고 구글 검색 그라운딩으로 3곳을 찾아 일정/후보에 넣는다',
+  /id="planbAi"/.test(html) && /const PLANB_PRESETS=\[/.test(html) && /function planbContext\(\)\{/.test(html) &&
+  /map\(item=>item\.name\)/.test(html) &&
+  /\{model:SHOP_GEMINI_STRONG,search:true\}/.test(html) && /search:step\.search/.test(html) &&
+  /영업 여부·영업시간을 확인한다/.test(html) && /function planBFrom/.test(travelAi) &&
+  /function addPlanBToDay\(index\)\{/.test(html) && /function addPlanBToCandidate\(index\)\{/.test(html) &&
+  /data-planb-add="\$\{index\}"/.test(html));
 
 console.log(ok ? '\n모든 회귀 불변식 통과' : '\n실패한 불변식이 있습니다 — docs/REGRESSION-CHECKLIST.md 의 해당 M# 항목을 보세요.');
 process.exit(ok ? 0 : 1);

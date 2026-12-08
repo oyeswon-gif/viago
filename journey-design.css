@@ -1177,3 +1177,120 @@ body.shop-view-active .shop-ai-bar{display:flex}
 @media(prefers-reduced-motion:reduce){
   .shop-check,.shop-card{transition:none}
 }
+
+/* ══ v70 현지 도구 ══════════════════════════════════════════════════════════
+   ① 여행지별 통화 바(환율 탭) ② 오늘 탭의 '메뉴판·제품 번역 / AI 플랜 B' 진입 버튼
+   ③ 두 시트(번역·플랜 B) — 헤어라인·세리프 제목의 매거진 톤, 44px 터치 영역. */
+
+/* ① 여행지별 통화 */
+.trip-currency{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:620px;margin:18px auto 0;padding:14px 16px;
+  border:1px solid var(--line);border-radius:18px;background:#fff}
+.trip-currency-copy{min-width:0}
+.trip-currency-copy span{display:block;font-size:11px;font-weight:650;letter-spacing:.04em;color:var(--sub)}
+.trip-currency-copy strong{display:block;margin-top:3px;font-size:17px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-currency-field{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+.trip-currency-field span{font-size:11px;font-weight:650;color:var(--sub);white-space:nowrap}
+.trip-currency-field select{height:44px;max-width:168px;padding:0 30px 0 12px;border:1px solid var(--line);border-radius:12px;background:#f7f9fb;color:var(--ink);
+  font-size:13px;font-weight:650;outline:none;appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,#8b95a3 50%),linear-gradient(135deg,#8b95a3 50%,transparent 50%);
+  background-position:calc(100% - 16px) 20px,calc(100% - 11px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.trip-currency-note{max-width:620px;margin:8px auto 0;color:var(--sub);font-size:11.5px;line-height:1.5;text-align:center;padding:0 4px}
+@media(max-width:520px){
+  .trip-currency{margin-top:14px;padding:12px 13px;gap:8px}
+  .trip-currency-copy strong{font-size:16px}
+  .trip-currency-field span{display:none}
+  .trip-currency-field select{max-width:150px}
+}
+
+/* ② 오늘 탭 진입 버튼 */
+.travel-tools p{color:var(--sub);font-size:12.5px;line-height:1.55;margin:6px 0 0}
+.travel-tool-row{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.travel-tool{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:76px;padding:13px 13px 12px;border:1px solid var(--line);border-radius:16px;
+  background:#fff;text-align:left;color:var(--ink)}
+.travel-tool:active{background:#f3f6fa}
+.travel-tool .icon{width:19px;height:19px;color:var(--blue);margin-bottom:4px}
+.travel-tool span{font-size:13.5px;font-weight:700;letter-spacing:-.2px;line-height:1.3}
+.travel-tool em{font-style:normal;font-size:11px;font-weight:550;color:var(--sub)}
+.travel-tool-note{margin-top:9px!important;font-size:11px!important;color:#98a2b3!important}
+
+/* ③ 시트 공통 */
+#lensSheet,#planbAi{position:fixed;inset:auto 0 0 0;width:100%;max-width:520px;margin:0 auto;padding:0;border:0;border-radius:24px 24px 0 0;
+  background:#fbfaf6;color:#1c1a16;box-shadow:0 -10px 40px rgba(8,20,45,.22);max-height:calc(100dvh - 16px);overflow:hidden}
+#lensSheet::backdrop,#planbAi::backdrop{background:rgba(8,15,28,.34)}
+.lens-inner,.planb-ai-inner{display:flex;flex-direction:column;max-height:calc(100dvh - 16px);padding:0 18px}
+.lens-grab,.planb-ai-grab{flex:0 0 auto;width:36px;height:5px;margin:8px auto 0;border-radius:99px;background:#ded9cc}
+.lens-head,.planb-ai-head{flex:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:12px}
+.lens-head h2,.planb-ai-head h2{margin:0;font-family:"AppleMyungjo","Nanum Myeongjo","Noto Serif KR",Georgia,serif;font-size:21px;font-weight:600;letter-spacing:-.02em}
+.lens-head p,.planb-ai-head p{margin:4px 0 0;font-size:11.5px;color:#7d776a;line-height:1.4}
+.lens-close,.planb-ai-close{flex:0 0 auto;width:44px;height:44px;margin:-8px -10px 0 0;border-radius:50%;display:grid;place-items:center;background:#f0ede4;color:#5d574b}
+.lens-close .icon,.planb-ai-close .icon{width:15px;height:15px;stroke-width:2}
+.lens-modes{display:flex;gap:8px;margin-top:14px}
+.lens-mode{flex:1 1 0;min-height:44px;padding:0 10px;border-radius:13px;background:#f0ede4;color:#6a6355;font-size:13px;font-weight:650}
+.lens-mode.active{background:#1c1a16;color:#fbfaf6}
+.lens-photo-row{display:flex;align-items:center;gap:12px;margin-top:14px}
+.lens-photo{flex:0 0 auto;width:76px;height:76px;border-radius:14px;border:1px dashed #cfc9b9;background:#fff;overflow:hidden;color:#8d8677;font-size:11.5px;font-weight:650;display:grid;place-items:center}
+.lens-photo.has-photo{border-style:solid;border-color:#e7e3d8}
+.lens-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.lens-photo-copy{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.lens-photo-pick{min-height:44px;padding:0 14px;border-radius:12px;background:#1c1a16;color:#fbfaf6;font-size:13px;font-weight:700}
+.lens-photo-copy p{margin:0;font-size:11px;color:#8d8677;line-height:1.45}
+.lens-status{flex:0 0 auto;margin:12px 0 0;font-size:11.5px;color:#6a6355;line-height:1.5}
+.lens-status b{color:#1c1a16}
+.lens-result{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin-top:8px}
+.lens-card{padding:14px;border:1px solid #e7e3d8;border-radius:16px;background:#fff}
+.lens-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding-bottom:10px;border-bottom:1px solid #efece3}
+.lens-card-head strong{font-size:15px;font-weight:700;letter-spacing:-.2px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lens-card-head span{flex:0 0 auto;font-size:11px;color:#8d8677}
+.lens-menu{list-style:none;margin:0;padding:0}
+.lens-menu-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:.5px solid #efece3}
+.lens-menu-row:first-child{border-top:0}
+.lens-menu-copy{min-width:0}
+.lens-menu-copy b{display:block;font-size:14px;font-weight:650;letter-spacing:-.2px}
+.lens-menu-copy b .lens-pick{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:6px;background:#1c1a16;color:#fbfaf6;font-size:9.5px;font-style:normal;font-weight:700;vertical-align:1px}
+.lens-menu-copy span{display:block;margin-top:2px;font-size:11.5px;color:#8d8677}
+.lens-menu-copy em{display:block;margin-top:3px;font-size:11px;font-style:normal;color:#a39c8c}
+.lens-price{flex:0 0 auto;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lens-tip,.lens-purpose{margin:11px 0 0;padding-top:11px;border-top:.5px solid #efece3;font-size:12.5px;line-height:1.55;color:#4b463c}
+.lens-sec{margin-top:12px;padding-top:11px;border-top:.5px solid #efece3}
+.lens-sec h4{margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:.04em;color:#8d8677}
+.lens-sec ul{margin:0;padding-left:16px}
+.lens-sec li{margin:3px 0;font-size:12.5px;line-height:1.55;color:#2b2822}
+.lens-disclaimer{margin:12px 0 0;font-size:10.5px;color:#a39c8c;line-height:1.5}
+.lens-error{margin:10px 0 0;padding:11px 12px;border-radius:12px;background:#fff3f1;color:#a3392a;font-size:12.5px;line-height:1.5}
+.lens-foot{flex:0 0 auto;display:flex;gap:8px;margin:8px -18px 0;padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e7e3d8;background:#fbfaf6}
+.lens-cta{flex:1 1 auto;min-height:50px;border-radius:14px;background:#1c1a16;color:#fbfaf6;font-size:14.5px;font-weight:700}
+.lens-cta:disabled{background:#d8d3c7;color:#fbfaf6}
+.lens-key{flex:0 0 auto;min-height:50px;padding:0 16px;border-radius:14px;border:1px solid #ded9cc;background:#fff;color:#4b463c;font-size:13px;font-weight:650}
+.lens-key[hidden]{display:none}
+
+/* ③-b 플랜 B */
+.planb-ai-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.planb-ai-chip{min-height:44px;padding:0 13px;border-radius:12px;border:1px solid #e7e3d8;background:#fff;color:#4b463c;font-size:12.5px;font-weight:650}
+.planb-ai-chip.active{background:#1c1a16;border-color:#1c1a16;color:#fbfaf6}
+.planb-ai-field{display:block;margin-top:12px}
+.planb-ai-field span{display:block;font-size:11px;font-weight:650;color:#8d8677;margin-bottom:5px}
+.planb-ai-field input{width:100%;min-height:46px;padding:0 13px;border:1px solid #e7e3d8;border-radius:12px;background:#fff;font-size:14px;color:var(--ink);outline:none}
+.planb-ai-field input:focus{border-color:#b9b2a1}
+.planb-ai-status{flex:0 0 auto;margin:10px 0 0;font-size:11.5px;color:#6a6355;line-height:1.5}
+.planb-ai-status b{color:#1c1a16}
+.planb-ai-key{display:inline-flex;align-items:center;min-height:36px;margin-left:6px;padding:0 10px;border-radius:10px;background:#1c1a16;color:#fbfaf6;font-size:11.5px;font-weight:700}
+.planb-ai-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin-top:8px;padding-bottom:6px;display:grid;gap:9px;align-content:start}
+.planb-ai-card{padding:13px 13px 11px;border:1px solid #e7e3d8;border-radius:16px;background:#fff}
+.planb-ai-card-head{display:flex;flex-direction:column;gap:2px}
+.planb-ai-card-head strong{font-size:15px;font-weight:700;letter-spacing:-.2px}
+.planb-ai-card-head span{font-size:11px;color:#8d8677}
+.planb-ai-card p{margin:7px 0 0;font-size:12.5px;line-height:1.55;color:#4b463c}
+.planb-ai-card em{display:block;margin-top:5px;font-size:11px;font-style:normal;color:#a39c8c}
+.planb-ai-card-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:11px}
+.planb-ai-card-actions button{min-height:44px;border-radius:12px;background:#f3f1ea;color:#2b2822;font-size:12.5px;font-weight:700}
+.planb-ai-card-actions button:first-child{background:#1c1a16;color:#fbfaf6}
+.planb-ai-foot{flex:0 0 auto;margin:8px -18px 0;padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e7e3d8;background:#fbfaf6}
+.planb-ai-cta{width:100%;min-height:50px;border-radius:14px;background:#1c1a16;color:#fbfaf6;font-size:14.5px;font-weight:700}
+.planb-ai-cta:disabled{background:#d8d3c7;color:#fbfaf6}
+@media(min-width:851px){
+  #lensSheet,#planbAi{inset:50% 0 auto 0;transform:translateY(-50%);border-radius:24px;max-height:min(720px,calc(100dvh - 64px))}
+  .lens-inner,.planb-ai-inner{max-height:min(720px,calc(100dvh - 64px))}
+}
+@media(prefers-reduced-motion:reduce){
+  .travel-tool,.lens-mode,.planb-ai-chip{transition:none}
+}

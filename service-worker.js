@@ -15,7 +15,7 @@
 // 4) 새 워커는 skipWaiting + clients.claim 으로 바로 활성화된다. 화면(index.html)은
 //    controllerchange 를 받으면 새 코드로 갈아 끼우고, 입력 중이면 안내 막대(새로고침)를 띄운다.
 //    화면이 보내는 { type: 'SKIP_WAITING' } 메시지도 같은 동작을 한다(대기 중인 워커용).
-const VERSION = 'v69';   // 2026-12-05 v69: 갤럭시(Android) 세로 스크롤·탭 가로 스크롤·pageSwipe.cancelled 버그 수정
+const VERSION = 'v70';   // 2026-12-08 v70: Coinbase 실시간 환율·여행지별 통화(CZK/HUF)·영수증 Gemini Vision·메뉴/제품 번역·AI 플랜 B
 const SHELL = `viago-shell-${VERSION}`;
 // 같은 출처(oyeswon-gif.github.io)의 다른 앱(/ring 등) 캐시는 건드리지 않는다.
 const OUR_PREFIX = 'viago-';
@@ -29,6 +29,7 @@ const SHELL_FILES = [
   './viago-auth-firebase.js', // 앱 저장 경로 어댑터
   './viago-expense-ocr.js',   // 거래내역 캡처·영수증 글자 파서(v32) — OCR 자체는 필요할 때만 CDN 에서 받는다
   './viago-shop-ai.js',       // 쇼핑 리스트 AI 정리 규칙 엔진·상품 사전(v45: 퍼지 매칭·한국어(원어)) — 기기 안에서만 돈다
+  './viago-travel-ai.js',     // v70: 여행지별 통화·실시간 환율(Coinbase) 파싱·Gemini 응답 정리(영수증·메뉴·제품·플랜 B) — 순수 함수
   './viago-sync-v3.js',       // (구) 인증 없는 저장 구현 — 앱이 더 이상 부르지 않지만 남겨 둔다
   './manifest.webmanifest',
   './app-icon-32.png',
